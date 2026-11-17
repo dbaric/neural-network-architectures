@@ -1,0 +1,1311 @@
+<title>Arhitekture neuronskih mreža – skripta</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: jedna obitelj fonta (Inter), osnovna jedinica razmaka 8px, jedan stupac teksta od 680px, uvlačivo kazalo lijevo, izvori kao tihe bilješke. */
+:root{
+  --u:8px;
+  --bg:#ffffff; --fg:#1f2328; --muted:#5b6470; --faint:#8b94a1; --line:#e5e8ec; --soft:#f5f7f9;
+  --accent:#1457d2; --accent-soft:#eaf1fd; --nbc:#1a6b45; --warn:#8a5a00; --warn-soft:#fdf3dc;
+  --sans:'Inter',system-ui,-apple-system,'Segoe UI',sans-serif; --mono:'JetBrains Mono',ui-monospace,Menlo,monospace;
+  --rail:288px; --top:52px;
+  /* skala: xs 12 / s 14 / base 17 / lede 20 / h3 22 / h2 32 / h1 44, nista izvan nje */
+  --xs:12px; --s:14px; --base:17px; --lede:20px; --h3:22px; --h2:32px; --h1:44px;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0f1216; --fg:#e4e7eb; --muted:#9aa3af; --faint:#6f7885; --line:#242a32; --soft:#171b21;
+  --accent:#7fa9ff; --accent-soft:#17233b; --nbc:#6fcf9f; --warn:#f0c377; --warn-soft:#2e2511; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0f1216; --fg:#e4e7eb; --muted:#9aa3af; --faint:#6f7885; --line:#242a32; --soft:#171b21;
+  --accent:#7fa9ff; --accent-soft:#17233b; --nbc:#6fcf9f; --warn:#f0c377; --warn-soft:#2e2511; color-scheme:dark}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:24px}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--sans);font-size:var(--base);line-height:1.7;font-weight:400;
+  padding-block:0;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));-webkit-font-smoothing:antialiased}
+/* plutajuća traka s tri gumba, bez zaglavlja */
+.dock{position:fixed;z-index:60;left:50%;transform:translateX(-50%);bottom:max(16px,env(safe-area-inset-bottom,0px));display:flex;align-items:stretch;background:var(--fg);color:var(--bg);border-radius:999px;box-shadow:0 8px 28px rgba(0,0,0,.28);padding:4px;gap:2px;max-width:calc(100vw - 24px)}
+.dock button{font:inherit;font-size:var(--s);font-weight:500;line-height:1;color:inherit;background:transparent;border:0;border-radius:999px;padding:12px 16px;cursor:pointer;display:inline-flex;align-items:center;gap:8px;white-space:nowrap}
+.dock button:hover{background:color-mix(in srgb,var(--bg) 16%,transparent)}
+.dock button:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.dock .ico{flex:none}
+.dock [aria-pressed="true"] .bm{fill:currentColor}
+.dock [aria-pressed="true"] .sl{display:none}
+.dock [aria-pressed="false"]{opacity:.75}
+.dock .sep{width:1px;background:color-mix(in srgb,var(--bg) 25%,transparent);margin:8px 2px}
+#bar{position:fixed;top:0;left:0;height:3px;width:0;background:var(--accent);z-index:90;pointer-events:none}
+.btn:focus-visible,.ref:focus-visible,#card button:focus-visible,nav a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+/* raspored: jedan stupac, kazalo kao ladica */
+.shell{display:block;max-width:680px;margin:0 auto}
+nav.rail{position:fixed;z-index:80;left:0;top:0;bottom:0;width:min(340px,90vw);overflow:auto;background:var(--bg);border-right:1px solid var(--line);
+  padding:16px 16px 96px;padding-left:max(16px,env(safe-area-inset-left,0px));font-size:var(--s);line-height:1.45;transform:translateX(-102%);transition:transform .2s}
+body.rail-on nav.rail{transform:none;box-shadow:0 0 48px rgba(0,0,0,.25)}
+nav.rail .rh{display:flex;align-items:center;justify-content:space-between;margin:0 0 8px;font-weight:600;font-size:var(--base)}
+nav.rail .rh button{font:inherit;font-size:var(--s);border:1px solid var(--line);background:var(--bg);color:var(--fg);border-radius:8px;padding:6px 12px;cursor:pointer}
+nav.rail a{display:block;color:var(--muted);text-decoration:none;padding:6px 8px;border-radius:6px}
+nav.rail a:hover{background:var(--soft);color:var(--fg)}
+nav.rail a.ch{font-weight:600;color:var(--fg);margin-top:8px}
+nav.rail a.sec{padding-left:24px}
+nav.rail a.on{color:var(--accent);background:var(--accent-soft)}
+nav.rail .grp{display:none} nav.rail .grp.open{display:block}
+main{min-width:0;padding:64px 0 160px}
+/* naslovnica */
+.kick{font-size:var(--xs);font-weight:600;letter-spacing:.04em;color:var(--accent);margin:0 0 8px}
+h1{font-size:var(--h1);line-height:1.12;letter-spacing:-.025em;font-weight:700;margin:0 0 16px;text-wrap:balance}
+.intro{font-size:var(--lede);line-height:1.6;color:var(--muted);margin:0 0 32px}
+.howto{background:var(--soft);border-radius:12px;padding:16px 24px;margin:0 0 32px;font-size:var(--s);line-height:1.7}
+.howto p{margin:0}
+.toc{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
+.toc li{margin:0;border-bottom:1px solid var(--line)}
+.toc a{display:flex;gap:16px;align-items:baseline;padding:12px 0;color:var(--fg);text-decoration:none;font-weight:500;font-size:var(--base);line-height:1.4}
+.toc a b{display:none}
+.toc a:hover span{color:var(--accent)}
+/* poglavlja */
+section.chapter{padding-top:96px}
+section.chapter:first-of-type{padding-top:64px}
+section.chapter>h2{font-size:var(--h2);line-height:1.2;letter-spacing:-.02em;font-weight:700;margin:0 0 24px;text-wrap:balance}
+
+.lede{font-size:var(--lede);line-height:1.6;color:var(--muted);margin:0 0 24px}
+h3{font-size:var(--h3);line-height:1.3;letter-spacing:-.012em;font-weight:650;margin:56px 0 16px;text-wrap:balance}
+h5{font-size:var(--base);line-height:1.4;font-weight:600;color:var(--muted);margin:24px 0 8px}
+h4{font-size:var(--base);line-height:1.4;font-weight:600;margin:32px 0 8px}
+p{margin:0 0 16px}
+ul,ol{margin:0 0 16px;padding-left:24px}
+li{margin:0 0 8px;padding-left:4px} li:last-child{margin-bottom:0}
+li>ul,li>ol{margin:8px 0 0}
+p,li,td,th{overflow-wrap:break-word}
+b,strong{font-weight:600}
+i,em{font-style:italic}
+.callout{background:var(--accent-soft);border-radius:12px;padding:16px 24px;margin:24px 0;line-height:1.7}
+.callout>:last-child{margin-bottom:0}
+.callout p,.callout ul,.callout ol{margin-bottom:8px}
+.tw{overflow-x:auto;max-width:100%;margin:24px 0}
+table{border-collapse:collapse;font-size:var(--s);line-height:1.5;margin:0;width:100%;display:table}
+th,td{border-bottom:1px solid var(--line);padding:8px 16px 8px 0;text-align:left;vertical-align:middle}
+th{font-weight:600;color:var(--muted);font-size:var(--xs);border-bottom:1px solid var(--fg);white-space:nowrap}
+td:last-child,th:last-child{padding-right:0}
+pre{background:var(--soft);border-radius:12px;padding:16px 24px;overflow-x:auto;font-size:var(--s);line-height:1.6;margin:24px 0}
+code{font-family:var(--mono);font-size:.85em;background:var(--soft);padding:2px 6px;border-radius:6px}
+pre code{background:none;padding:0;font-size:inherit}
+mjx-container[display="true"]{max-width:100%;overflow-x:auto;overflow-y:hidden;padding:2px 0}
+.eq{display:block;text-align:center;margin:16px 0}
+.eq .ref{margin-left:0}
+mjx-container[display="true"]{margin:8px 0!important}
+mjx-container:not([display]){white-space:nowrap;overflow:visible}
+.own-tag{font-size:var(--xs);font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--warn);background:var(--warn-soft);border-radius:6px;padding:2px 8px;white-space:nowrap;margin-left:4px;display:inline-block;line-height:1.4}
+.own-text{background:var(--warn-soft);border-radius:4px;padding:1px 4px;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+/* izvori: tiha bilješka uz rečenicu */
+.ref{font-size:var(--xs);line-height:1;font-weight:500;color:var(--faint);cursor:pointer;white-space:nowrap;margin-left:4px;padding:2px 6px;border-radius:6px;border:1px solid var(--line);vertical-align:2px;display:inline-block}
+.ref.nb{color:var(--nbc)}
+.ref:hover,.ref.open{background:var(--soft);color:var(--fg);border-color:var(--faint)}
+body.no-src .ref{display:none}
+#card{position:fixed;z-index:70;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:12px;box-shadow:0 16px 48px rgba(0,0,0,.22);padding:16px 24px;width:min(480px,calc(100vw - 32px));max-height:min(70vh,520px);overflow:auto;font-size:var(--s);line-height:1.5}
+#card[hidden]{display:none}
+#card h5{margin:0 0 8px;font-size:var(--s);font-weight:600;line-height:1.35}
+#card .it+.it{margin-top:16px;padding-top:16px;border-top:1px solid var(--line)}
+#card .row{display:grid;grid-template-columns:96px minmax(0,1fr) auto;gap:8px;align-items:start;margin:8px 0 0}
+#card .k{color:var(--muted);font-size:var(--xs);padding-top:2px}
+#card .v{font-family:var(--mono);font-size:var(--xs);word-break:break-all}
+#card button{font:inherit;font-size:var(--xs);border:1px solid var(--line);background:var(--bg);color:var(--fg);border-radius:6px;padding:2px 8px;cursor:pointer}
+.src-index table{font-size:var(--s)}
+.src-index td:nth-child(2),.src-index td:nth-child(3){font-family:var(--mono);font-size:var(--xs);word-break:break-all;min-width:180px}
+@media (max-width:600px){@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.shell,nav.rail,.dock .track,</style>
+<script>window.MathJax={tex:{inlineMath:[['\\(','\\)']],displayMath:[['\\[','\\]']]},svg:{fontCache:'global',displayAlign:'center'}};</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/3.2.2/es5/tex-svg.min.js" async></script>
+<div id="bar" aria-hidden="true"></div>
+<div class="shell">
+<nav class="rail" id="rail" aria-label="Kazalo"><div class="rh"><span>Kazalo</span><button type="button" id="railX">Zatvori</button></div><div id="railBody"></div></nav>
+<main>
+<p class="kick">Skripta za učenje</p>
+<h1>Arhitekture neuronskih mreža</h1>
+<p class="intro">Gradivo iz četiri predavanja i devet bilježnica: od osnova strojnog učenja do konvolucijskih mreža. Uz svaku tvrdnju stoji oznaka izvora.</p>
+<div class="howto"><p><b>Oznake izvora.</b> Mala oznaka uz rečenicu, na primjer <span class="ref">Pred. 2 · sl. 17</span> ili <span class="ref nb">Regresija · ćel. 7</span>, pokazuje slajd ili ćeliju bilježnice. Klik na oznaku otvara putanje datoteka u repozitoriju. Gumb „Izvori” u donjoj traci skriva i vraća sve oznake. Oznaka <span class="own-tag">vlastito objašnjenje</span> označava kratko pojašnjenje koje nije iz izvora.</p></div>
+<ol class="toc" id="toc"></ol>
+<section id="ch1" class="chapter">
+<h2>Osnove strojnog učenja</h2>
+<p class="lede">Strojno učenje omogućuje računalima da uče obrasce iz podataka. Programer ne piše ručno svako pravilo. Ovo poglavlje ponavlja pojmove koje koristimo u ostatku kolegija. Obuhvaća vrste učenja, parametarske i neparametarske modele, prikaz podataka, linearni model, regresiju, klasifikaciju, generalizaciju, grupiranje i metrike za ocjenu klasifikatora. <span class="ref" data-k="s:p01:02"></span><span class="ref" data-k="s:p01:08"></span><span class="ref" data-k="s:p01:11"></span><span class="ref" data-k="s:p01:17"></span><span class="ref" data-k="s:p01:19"></span><span class="ref" data-k="s:p01:24"></span><span class="ref" data-k="s:p01:28"></span><span class="ref" data-k="s:p01:29"></span><span class="ref" data-k="s:p01:38"></span></p>
+
+<h3>Što je strojno učenje i kada pomaže</h3>
+<p>Klasična ideja (parafraza Arthura Samuela) jest računalima dati sposobnost učenja. Računalu nije potrebno izričito programirati svako pravilo. Postupak ima tri stupnja: podatke, učenje modela i predviđanje. Iz podataka učimo obrasce. Ti obrasci pomažu nam predviđati nove primjere. <span class="ref" data-k="s:p01:02"></span></p>
+<p>Strojno učenje pomaže kada:</p>
+<ul>
+<li>je teško ručno napisati potpuna pravila. <span class="ref" data-k="s:p01:03"></span></li>
+<li>podaci sadrže korisne obrasce. <span class="ref" data-k="s:p01:03"></span></li>
+<li>želimo generalizaciju na nove slučajeve. <span class="ref" data-k="s:p01:03"></span></li>
+</ul>
+<p>Strojno učenje ne jamči automatski veću točnost, bržu izvedbu u svim situacijama niti dobar rezultat bez dobrih podataka. <span class="ref" data-k="s:p01:03"></span></p>
+<div class="callout"><p><b>Ključna ideja.</b> Cilj je dobro raditi na podacima koje model nije vidio tijekom učenja. Samo pamćenje primjera za učenje nije dovoljan rezultat. <span class="ref" data-k="s:p01:03"></span><span class="ref" data-k="s:p01:16"></span></p></div>
+
+<h3>Duboko učenje u kontekstu</h3>
+<p>Duboko učenje je podskup strojnog učenja. Koristi nekoliko uzastopnih slojeva prikaza. Značajke uči automatski iz podataka. Obično ima velik broj parametara. No broj parametara ne određuje duboko učenje. <span class="ref" data-k="s:p01:04"></span></p>
+<p>Tipična područja primjene su računalni vid, govor, obrada jezika i generiranje sadržaja. <span class="ref" data-k="s:p01:04"></span> U praksi duboko učenje obuhvaća tri vrste zadataka. Generira varijante (slike i dizajn). Provodi transformacije (stil, rekonstrukcija). Provodi prepoznavanje (objekata i obrazaca). <span class="ref" data-k="s:p01:05"></span></p>
+<p>Generativni model uči statističke obrasce iz podataka. Stvara nove primjere iz naučene distribucije. Generirani rezultat nije nužno kopija primjera za učenje. Predavanje to ilustrira sintetičkim licima. Pita može li gledatelj po slici procijeniti da je osoba stvarna. <span class="ref" data-k="s:p01:06"></span></p>
+<p>Kolegij koristi dva područja matematike. Linearna algebra obuhvaća skalar, vektor, matricu, tenzor i oblik podataka, linearne transformacije, prostore i dimenzije. Vjerojatnost i statistika obuhvaćaju distribucije i očekivanje, varijancu i standardnu devijaciju, korelaciju, procjenu i nesigurnost. <span class="ref" data-k="s:p01:07"></span></p>
+
+<h3>Tri pristupa učenju</h3>
+<div class="tw"><table>
+<tr><th>Pristup</th><th>Kako izgledaju podaci</th><th>Cilj</th></tr>
+<tr><td>Nadzirano</td><td>parovi \((x, y)\): ulazi i ciljne oznake ili vrijednosti</td><td>predvidjeti \(y\) iz \(x\)</td></tr>
+<tr><td>Nenadzirano</td><td>samo \(x\)</td><td>pronaći strukturu bez zadanih ciljnih oznaka</td></tr>
+<tr><td>Potkrepljeno</td><td>stanje, zatim akcija</td><td>agent uči odluke iz povratne informacije i nagrade</td></tr>
+</table></div>
+<span class="ref" data-k="s:p01:08"></span>
+<h4>Nadzirano učenje</h4>
+<p>Ulazne značajke \(x\) ulaze u model \(f_\theta\). Model daje predikciju \(\hat y\). Predikcija se uspoređuje s ciljnom vrijednošću \(y\). Učenje znači smanjivanje gubitka (<i>gubitak</i>) između predikcije i cilja. <span class="ref" data-k="s:p01:09"></span></p>
+<h4>Nenadzirano učenje</h4>
+<p>Postavljamo ova pitanja. Postoje li prirodne skupine? Koji su prikazi važni? Koji se obrasci ponavljaju? Tipičan primjer je grupiranje bez oznaka klasa. <span class="ref" data-k="s:p01:10"></span></p>
+<div class="callout"><p><b>Ključna ideja.</b> Nadzirani i nenadzirani pristup mogu imati parametre. Razlikuje ih dostupnost ciljnih oznaka. Često se pogrešno misli da ih razlikuje postojanje parametara. <span class="ref" data-k="s:p01:14"></span></p></div>
+
+<h3>Parametarski i neparametarski modeli</h3>
+<p><b>Parametarski</b> modeli imaju arhitekturu koja unaprijed određuje broj parametara. Broj ne raste kada dodamo više primjera. Primjeri: linearna regresija i neuronske mreže. <span class="ref" data-k="s:p01:11"></span></p>
+<p><b>Neparametarski</b> modeli mogu rasti u složenosti s podacima. To ne znači "bez parametara". Primjer: k najbližih susjeda (k-NN). <span class="ref" data-k="s:p01:11"></span></p>
+<p>Predavanje prikazuje parametarski model kao red potenciometara (gumba) W\(_1\) do W\(_4\). Učenje znači podešavanje parametara modela. <span class="ref" data-k="s:p01:12"></span></p>
+<h4>Jedan ciklus nadziranog učenja</h4>
+<ol>
+<li>Model daje predikciju. <span class="ref" data-k="s:p01:13"></span></li>
+<li>Uspoređujemo je sa stvarnim ishodom. <span class="ref" data-k="s:p01:13"></span></li>
+<li>Računamo gubitak i podešavamo parametre. <span class="ref" data-k="s:p01:13"></span></li>
+</ol>
+<p>Riješeni primjer sa slajda: model predviđa 98 %. Stvarni ishod je 0 %. To je velika pogreška. Definicija gubitka ovisi o zadatku. <span class="ref" data-k="s:p01:13"></span></p>
+<p>U nenadziranom parametarskom slučaju učimo parametre strukture podataka, na primjer centre grupa ili parametre distribucije. U nadziranom slučaju parametre podešavamo tako da model bolje predviđa. <span class="ref" data-k="s:p01:14"></span></p>
+<h4>k-NN</h4>
+<p>Ideja najbližeg susjeda ima tri koraka. Prvo, spremimo označene primjere. Drugo, za novi primjer pronađemo najsličnije spremljene primjere. Treće, susjedi glasanjem određuju klasu. Novo opažanje klasificira se prema svojim susjedima. <span class="ref" data-k="s:p01:15"></span></p>
+<div class="callout"><p><b>Pazi.</b> Neparametarski model čuva primjere za učenje i oni čine model. <span class="ref" data-k="s:p01:15"></span> <span class="own-text">Zato složenost modela može rasti s brojem podataka.</span><span class="own-tag">vlastito objašnjenje</span> Često se pogrešno misli da takav model nema parametre. <span class="ref" data-k="s:p01:11"></span></p></div>
+
+<h3>Vrste podataka i brojčani prikaz</h3>
+<p>Podaci su triju vrsta: strukturirani (tablice i zapisi), polustrukturirani (JSON / XML) ili nestrukturirani (slike, govor, tekst). Algoritmi trebaju brojčani prikaz. Izvorni podaci ne moraju biti tablični. <span class="ref" data-k="s:p01:17"></span></p>
+<ul>
+<li>Slika postaje tenzor, na primjer visina \(\times\) širina \(\times\) kanali. <span class="ref" data-k="s:p01:18"></span></li>
+<li>Tekst postaje tokeni, a zatim brojevi. Na primjer, tokeni <code>neuronske</code>, <code>mreže</code>, <code>uče</code> preslikavaju se u <code>814</code>, <code>237</code>, <code>91</code>. <span class="ref" data-k="s:p01:18"></span></li>
+</ul>
+<p>Prikaz omogućuje računanje. <span class="ref" data-k="s:p01:18"></span></p>
+<p>Podaci su strojnom učenju ono što je ljudima iskustvo. No model mora naučiti <i>generalizirati</i>. Samo pamćenje primjera za učenje nije dovoljno dobar rezultat. <span class="ref" data-k="s:p01:16"></span></p>
+
+<h3>Linearni model i što znači "učenje"</h3>
+<p>Polazni primjer linearnog modela je:</p>
+<span class="eq">\[ A \cdot w \approx b, \]</span>
+<p>gdje \(A\) sadrži ulazne značajke, \(w\) parametre, a \(b\) ciljne vrijednosti. <span class="ref" data-k="s:p01:19"></span></p>
+<p>Učenje modela znači pronaći parametre koji daju dobra predviđanja. Petlja ima tri koraka:</p>
+<ol>
+<li>Predikcija \(\hat y\).</li>
+<li>Funkcija gubitka \(L\).</li>
+<li>Ažuriranje \(\theta\).</li>
+</ol>
+<span class="eq">\[ \min_{\theta} L\big(f_{\theta}(x), y\big). \]
+<span class="ref" data-k="s:p01:20"></span></span>
+<p>Za linearnu regresiju jedan mogući gubitak je srednja kvadratna pogreška. <span class="ref" data-k="s:p01:20"></span></p>
+
+<h3>Regresija</h3>
+<p>Regresija predviđa kontinuiranu brojčanu vrijednost. Također opisuje odnos između ulaza i ciljne varijable. Regresija odgovara na pitanje "koliko?". Na primjer: "Koliko će ovo koštati?" ili "Kolika će biti temperatura sutra?" Drugi primjer je očekivani trošak goriva. <span class="ref" data-k="s:p01:21"></span></p>
+<p>Linearna regresija za jedan ulazni primjer:</p>
+<span class="eq">\[ \hat{y} = w_0 + w_1 x_1 + \cdots + w_d x_d, \]</span>
+<p>gdje je \(w_0\) slobodni član, \(x_i\) značajke, a \(w_i\) težine. Ideja je ista kao u \(A\cdot w \approx b\). Ovaj oblik zapisan je za jedan ulazni primjer. <span class="ref" data-k="s:p01:22"></span></p>
+<h4>Primjer: trošak goriva</h4>
+<p>Ulaz je udaljenost. Izlaz je trošak. Bilježimo primjere iz prošlih putovanja. Učimo funkciju koja opisuje trend. Za novu udaljenost dobivamo procjenu. Model pronalazi pravac koji približno prati podatke. <span class="ref" data-k="s:p01:23"></span></p>
+
+<h3>Klasifikacija</h3>
+<p>Klasifikacija predviđa diskretnu oznaku klase. Oznaka je binarna (dvije klase) ili višeklasna (nekoliko mogućih oznaka). Klasifikacija odgovara na pitanje "koja klasa?". Oznake mogu biti brojevi. No klase nisu kontinuirane veličine. <span class="ref" data-k="s:p01:24"></span></p>
+<p>U binarnoj klasifikaciji ciljna se klasa može zapisati s 0 i 1. Granica odlučivanja odvaja područja prostora značajki. Na slici iz predavanja crtkani pravac odvaja crvene i svijetloplave točke. Neke se točke preklapaju. <span class="ref" data-k="s:p01:25"></span></p>
+
+<h3>Podnaučenost, prenaučenost i generalizacija</h3>
+<div class="tw"><table>
+<tr><th>Slučaj</th><th>Slika</th><th>Značenje</th></tr>
+<tr><td>Podnaučenost</td><td>ravna vodoravna crta</td><td>preslab model ili premalo učenja</td></tr>
+<tr><td>Dobro pristajanje</td><td>pravac koji prati trend</td><td>hvata trend i generalizira</td></tr>
+<tr><td>Prenaučenost</td><td>jako oscilirajuća krivulja</td><td>hvata i slučajni šum</td></tr>
+</table></div>
+<span class="ref" data-k="s:p01:26"></span>
+<p>Ključno je pitanje generalizacija. Nizak gubitak na skupu za učenje nije dovoljan pokazatelj kvalitete. Novi ili validacijski podaci pokazuju je li model naučio samo primjere ili stvarni obrazac. Cilj nam je poboljšati predviđanja na podacima koje model nije vidio tijekom učenja. <span class="ref" data-k="s:p01:27"></span></p>
+<div class="callout"><p><b>Pazi.</b> Model ocijenite na izdvojenim (validacijskim) podacima. Nizak gubitak na skupu za učenje nije dovoljan pokazatelj kvalitete. <span class="ref" data-k="s:p01:27"></span></p></div>
+
+<h3>Grupiranje</h3>
+<p>Grupiranje je glavni primjer nenadziranog učenja. U algoritmu k-means:</p>
+<ol>
+<li>Odaberemo broj skupina \(k\). <span class="ref" data-k="s:p01:28"></span></li>
+<li>Pronađemo centre (centroide). <span class="ref" data-k="s:p01:28"></span></li>
+<li>Točke pridružimo najbližem centroidu. <span class="ref" data-k="s:p01:28"></span></li>
+<li>Ponavljamo dok se grupiranje ne stabilizira. <span class="ref" data-k="s:p01:28"></span></li>
+</ol>
+<p>Slika prikazuje obojene grupe. Svaka grupa ima označen svoj centroid. Slika prikazuje i nekoliko izoliranih točaka. <span class="ref" data-k="s:p01:10"></span><span class="ref" data-k="s:p01:28"></span></p>
+
+<h3>Ocjena klasifikatora</h3>
+<p>Jedna metrika nije dovoljna. Moramo postaviti tri pitanja. Koje su pogreške najskuplje? Jesu li klase neuravnotežene? Je li važnije ne propustiti pozitivne primjere? Ovo poglavlje uvodi četiri metrike: točnost, preciznost, odziv i F1. <span class="ref" data-k="s:p01:29"></span></p>
+<h4>Matrica konfuzije</h4>
+<p>Matrica konfuzije ima stvarnu klasu u recima, a predviđenu klasu u stupcima.</p>
+<div class="tw"><table>
+<tr><th></th><th>Predviđeno: pozitivno</th><th>Predviđeno: negativno</th></tr>
+<tr><th>Stvarno: pozitivno</th><td>TP, stvarno pozitivan</td><td>FN, propušteni pozitivan</td></tr>
+<tr><th>Stvarno: negativno</th><td>FP, lažno pozitivan</td><td>TN, stvarno negativan</td></tr>
+</table></div>
+<span class="ref" data-k="s:p01:30"></span>
+<p>Četiri su ishoda ovakva. TP: predvidjeli smo pozitivno i primjer je pozitivan. FP: predvidjeli smo pozitivno, ali je primjer negativan. FN: predvidjeli smo negativno, ali je primjer pozitivan. TN: predvidjeli smo negativno i primjer je negativan. <span class="ref" data-k="s:p01:31"></span></p>
+<h4>Točnost</h4>
+<span class="eq">\[ \text{Accuracy} = \frac{TP + TN}{N}, \qquad N = TP + TN + FP + FN. \]
+<span class="ref" data-k="s:p01:32"></span></span>
+<p>Visoka točnost može zavarati kada je jedna klasa mnogo češća od druge. <span class="ref" data-k="s:p01:32"></span></p>
+<h4>Preciznost i odziv</h4>
+<span class="eq">\[ P = \frac{TP}{TP + FP}, \qquad R = \frac{TP}{TP + FN}. \]
+<span class="ref" data-k="s:p01:33"></span></span>
+<p>Preciznost je udio točnih među onima proglašenima pozitivnima. Odziv je udio pronađenih među stvarno pozitivnim primjerima. Osjetljivost je jednaka odzivu. Preciznost nije isto što i točnost. <span class="ref" data-k="s:p01:33"></span></p>
+<h4>Osjetljivost i specifičnost</h4>
+<span class="eq">\[ TPR = \frac{TP}{TP + FN}, \qquad TNR = \frac{TN}{TN + FP}. \]
+<span class="ref" data-k="s:p01:34"></span></span>
+<p>TPR (stopa stvarno pozitivnih) je osjetljivost, koja je jednaka odzivu. TNR (stopa stvarno negativnih) je specifičnost. Izbor metrike ovisi o tome košta li više propušteni slučaj ili lažna uzbuna. <span class="ref" data-k="s:p01:34"></span></p>
+<h4>F1 mjera</h4>
+<span class="eq">\[ F1 = \frac{2 \cdot P \cdot R}{P + R} = \frac{2TP}{2TP + FP + FN}. \]
+<span class="ref" data-k="s:p01:35"></span></span>
+<p>F1 je harmonijska sredina preciznosti i odziva. Drugi oblik je ista mjera, zapisana pomoću TP, FP i FN. <span class="ref" data-k="s:p01:35"></span></p>
+
+<h3>Riješeni primjer: 100 primjera</h3>
+<p>Zadatak: 100 primjera ima TP = 4, FP = 1, FN = 16 i TN = 79. Izračunajte točnost, preciznost, odziv i F1. <span class="ref" data-k="s:p01:36"></span></p>
+<div class="tw"><table>
+<tr><th>Metrika</th><th>Izračun</th><th>Rezultat</th></tr>
+<tr><td>Točnost</td><td>\((4+79)/100\)</td><td>83 %</td></tr>
+<tr><td>Preciznost</td><td>\(4/(4+1)\)</td><td>80 %</td></tr>
+<tr><td>Odziv / TPR</td><td>\(4/(4+16)\)</td><td>20 %</td></tr>
+<tr><td>F1</td><td>\(2\cdot 4/(2\cdot 4+1+16)=8/25\)</td><td>32 %</td></tr>
+</table></div>
+<span class="ref" data-k="s:p01:32"></span><span class="ref" data-k="s:p01:33"></span><span class="ref" data-k="s:p01:35"></span><span class="ref" data-k="s:p01:37"></span>
+<div class="callout"><p><b>Pazi.</b> Vrlo dobra ukupna točnost (83 %) može sakriti loš odziv pozitivne klase (20 %). Ovdje je pronađeno samo 4 od 20 stvarnih pozitivnih primjera. <span class="ref" data-k="s:p01:36"></span><span class="ref" data-k="s:p01:37"></span></p></div>
+
+<h3>Prag klasifikacije</h3>
+<p>Demo uživo koristi isti model na 20 pozitivnih i 80 negativnih primjera. Prag odluke je 0,50. Klizač ide od 0,05 (više pozitivnih) do 0,95 (manje pozitivnih). Pri 0,50 demo daje gore navedene brojeve i metrike. Pomicanjem praga možete usporediti preciznost, odziv i F1. <span class="ref" data-k="s:p01:37"></span></p>
+<p>Podizanjem praga model proglašava pozitivnim manje primjera. Tipično to daje manje lažno pozitivnih, ali više propuštenih pozitivnih. Snižavanje praga radi suprotno. <span class="own-tag">vlastito objašnjenje</span></p>
+
+<h3>Sažetak i sljedeća tema</h3>
+<ul>
+<li>Učenje: podaci i prikazi, parametri modela, funkcija gubitka. <span class="ref" data-k="s:p01:38"></span></li>
+<li>Ocjena: generalizacija, regresija i klasifikacija, s metrikama koje ovise o zadatku. <span class="ref" data-k="s:p01:38"></span></li>
+<li>Dalje: od parametara i funkcije gubitka do neurona i slojeva. To pokazuje kako neuronska mreža ostvaruje ove pojmove. <span class="ref" data-k="s:p01:38"></span><span class="ref" data-k="s:p01:39"></span></li>
+</ul>
+</section>
+
+<section id="ch2" class="chapter">
+<h2>Od neurona do slojevite mreže</h2>
+<p class="lede">Ovo poglavlje gradi neuronsku mrežu od temelja. Počinjemo s jednim umjetnim neuronom. On računa ponderirani zbroj uz pomak, a zatim primjenjuje aktivaciju. Zatim mnogo neurona slažemo u sloj, koji zapisujemo kao jedan matrični umnožak. Na kraju slažemo slojeve u mrežu. Usput vidimo zašto su nelinearne aktivacije nužne. Vidimo i kako odabrati početne težine te kako odabrati izlazni sloj prema zadatku. <span class="ref" data-k="s:p02:02"></span><span class="ref" data-k="s:p02:42"></span></p>
+
+<h3>Biološka inspiracija i perceptron</h3>
+<p>Umjetni neuron okvirno je oblikovan prema biološkom. Biološki neuron prima signale preko dendrita. Integrira ih u somi. Zatim ih prenosi aksonom. Umjetni neuron ima numeričke ulaze s težinama. Tvori zbroj uz pomak. Aktivacija potom daje izlaz. Predavanje naglašava da je to povijesna analogija. Nije vjeran model biološkog sustava. <span class="ref" data-k="s:p02:03"></span></p>
+<p>Povijesno, McCulloch i Pitts (1943.) dali su formalni logički model neuronskih elemenata s binarnom obradom signala. Rosenblatt (1957./1958.) uveo je perceptron za klasifikaciju. Njegov rani sustav Mark I koristio je polje fotoćelija veličine 20 × 20. Perceptron je linearni klasifikator. <span class="ref" data-k="s:p02:04"></span></p>
+<p>Perceptron računa predaktivaciju. Zatim uzima predznak te vrijednosti:</p>
+<p><span class="eq">\[ z = \sum_i w_i x_i + b, \qquad \hat{y} = \operatorname{sign}(z) \]</span>
+Parametri su težine \(w_i\) i pomak \(b\). Po dogovoru, izlaz je +1 za \(z \ge 0\), a −1 za \(z < 0\). Dakle, prag klasifikacije leži u \(z = 0\). <span class="ref" data-k="s:p02:05"></span></p>
+
+<h4>Linearna granica odlučivanja</h4>
+<p>Uz dva ulaza granica \(w_1 x_1 + w_2 x_2 + b = 0\) pravac je u ravnini ulaznih značajki. Uz više ulaza to je \(w^T x + b = 0\), hiperravnina u višedimenzionalnom prostoru. Stoga jedan perceptron može razdvojiti samo linearno razdvojive podatke. <span class="ref" data-k="s:p02:06"></span></p>
+
+<h4>XOR: klasično ograničenje</h4>
+<p>XOR ima donju tablicu istinitosti. <span class="ref" data-k="s:p02:07"></span></p>
+<div class="tw"><table>
+<tr><th>x₁</th><th>x₂</th><th>y</th></tr>
+<tr><td>0</td><td>0</td><td>0</td></tr>
+<tr><td>0</td><td>1</td><td>1</td></tr>
+<tr><td>1</td><td>0</td><td>1</td></tr>
+<tr><td>1</td><td>1</td><td>0</td></tr>
+</table></div>
+<p>Ulazi leže u kutovima jediničnog kvadrata. Suprotni kutovi pripadaju istoj klasi. (0,0) i (1,1) su klasa 0. (0,1) i (1,0) su klasa 1. Nijedan pravac ne može razdvojiti te dvije klase. Zato jedna linearna granica nije dovoljna. <span class="ref" data-k="s:p02:07"></span></p>
+<div class="callout"><p><b>Ključna ideja.</b> Jedan perceptron određuje jednu hiperravninu. Problemi poput XOR-a trebaju više od jedne hiperravnine. Ta potreba motivira skrivene slojeve i, kako ćemo kasnije vidjeti, nelinearne aktivacije. <span class="ref" data-k="s:p02:06"></span><span class="ref" data-k="s:p02:07"></span><span class="ref" data-k="s:p02:12"></span></p></div>
+
+<h3>U praksi: perceptron u NumPyju</h3>
+<p>Bilježnica implementira perceptron iz gornjih odjeljaka i mjeri ga na podacima.</p>
+
+<h4>Što se gradi</h4>
+<p><b>Perceptron</b> je osnovni građevni blok svake neuronske mreže. To je pojednostavljeni matematički model biološkog neurona. Prima \(n\) ulaznih signala i iz njih računa jednu vrijednost. Rezultat propušta kroz <b>nelinearnu</b> funkciju. Izlaz je jedna vrijednost, <i>aktivacija</i>. <span class="ref" data-k="n:02-perceptron__perceptron:2"></span><span class="ref" data-k="n:02-perceptron__perceptron:3"></span></p>
+<p>Algoritam ima četiri koraka. Svaki ulaz \(x_i\) pomnoži se njegovom težinom \(w_i\). Umnošci se zbroje. Zbroj se preda aktivacijskoj funkciji \(\varphi\). Izlaz funkcije \(\varphi\) je aktivacija neurona. <span class="ref" data-k="n:02-perceptron__perceptron:5"></span> Bilježnica koristi najjednostavniju aktivaciju, step funkciju: <span class="ref" data-k="n:02-perceptron__perceptron:6"></span></p>
+<span class="eq">\[ S(x)=\begin{cases}1, & x\ge 0\\ 0, & \text{otherwise.}\end{cases} \]</span>
+<p><span class="ref" data-k="n:02-perceptron__perceptron:7"></span></p>
+<p>U vektorskom zapisu, veličina koja ide u aktivaciju je skalarni umnožak \(\langle \boldsymbol{x},\boldsymbol{w}\rangle=\sum_i x_i w_i\). Aktivacija je stoga \(\varphi(\langle\boldsymbol{x},\boldsymbol{w}\rangle)=\varphi(\boldsymbol{x}^T\boldsymbol{w})\). <span class="ref" data-k="n:02-perceptron__perceptron:8"></span></p>
+
+<h4>Predložak: zadane klase</h4>
+<p>Predložak daje apstraktnu baznu klasu <code>Perceptron</code> sa zadanim vrijednostima <code>lr=0.5</code> i <code>epochs=100</code>. Ima konkretnu metodu <code>predict</code>, koja primjenjuje step funkciju preko <code>np.dot(self.weights, x)</code>. Ima i metodu <code>evaluate</code> (točnost = točni / ukupno) te apstraktnu metodu <code>fit</code>. <span class="ref" data-k="n:02-perceptron__perceptron:11"></span> Ćelije označene s "Do not change" dio su predloška. <span class="ref" data-k="n:02-perceptron__perceptron:11"></span><span class="ref" data-k="n:02-perceptron__perceptron:13"></span> Usrednjeni perceptron treba napisati u bilježnici. <span class="ref" data-k="n:02-perceptron__perceptron:15"></span></p>
+<p>Zadana metoda <code>SimplePerceptron.fit</code> inicijalizira težine s <code>np.random.randn</code>. U svakoj epohi nasumično miješa podatke. Težine mijenja samo kad je predikcija pogrešna: <span class="ref" data-k="n:02-perceptron__perceptron:13"></span></p>
+<pre><code>prediction = 0 if np.dot(self.weights, x) &lt; 0 else 1
+if prediction != label:
+    self.weights += self.learning_rate * (label - prediction) * x
+self.weight_history.append(np.copy(self.weights))   # once per epoch<span class="ref" data-k="n:02-perceptron__perceptron:13"></span></code></pre>
+<p>To je pravilo učenja \(\boldsymbol{w}\leftarrow\boldsymbol{w}+\eta\,(y-\hat y)\,\boldsymbol{x}\). Pravilo se primjenjuje samo na pogrešno klasificirane primjere. <span class="ref" data-k="n:02-perceptron__perceptron:39"></span></p>
+
+<h4>Usrednjeni perceptron: AveragedPerceptron</h4>
+<p>Klasa <code>AveragedPerceptron</code> koristi iste izmjene težina. Nakon <i>svakog</i> primjera, bez obzira je li težine mijenjao ili ne, dodaje vektor težina u tekući zbroj. Na kraju težine zamijeni tim zbrojem podijeljenim s brojem koraka. <span class="ref" data-k="n:02-perceptron__perceptron:15"></span></p>
+<pre><code>if prediction != label:
+    self.weights += self.learning_rate * (label - prediction) * x
+weight_sum += self.weights
+steps += 1
+...
+self.weights = weight_sum / steps<span class="ref" data-k="n:02-perceptron__perceptron:15"></span></code></pre>
+<div class="callout"><b>Ključna ideja.</b> Običan perceptron nakon svake pogreške prelazi na novi razdvajajući pravac. Njegova konačna točnost zato ovisi o primjeru na kojem se slučajno zaustavi. Usrednjavanje svih posjećenih vektora težina ublažava te skokove. <span class="ref" data-k="n:02-perceptron__perceptron:28"></span></div>
+
+<h4>Eksperiment na skupu Breast Cancer Wisconsin</h4>
+<p>Skup ima 569 primjera i 30 numeričkih značajki. Sadrži 212 zloćudnih i 357 dobroćudnih primjera. Nema nedostajućih vrijednosti. Oznake su 0 za zloćudne i 1 za dobroćudne. <span class="ref" data-k="n:02-perceptron__perceptron:19"></span><span class="ref" data-k="n:02-perceptron__perceptron:20"></span> Eksperiment miješa podatke i koristi podjelu 50/50 na skup za treniranje i skup za testiranje. Pokus ponavlja 10 puta za svaki broj epoha iz niza \(0,5,\dots,150\). Usrednjuje točnost na skupu za testiranje. Značajke nisu skalirane. <span class="ref" data-k="n:02-perceptron__perceptron:24"></span></p>
+<p>Ispisani rezultat za 150 epoha je srednja točnost na skupu za testiranje za posljednju postavku: <b>usrednjeni 0,93, običan 0,89</b>. <span class="ref" data-k="n:02-perceptron__perceptron:24"></span></p>
+<p><b>Što prikazuje slika.</b> Linijski graf "perceptron" ima epohe na osi x i točnost na osi y, od 0,4 do 1. Krivulja usrednjenog perceptrona počinje blizu 0,52. Do epohe 5 dosegne oko 0,86, a do epohe 10 oko 0,91. Zatim ostaje ravna oko 0,91 do 0,92. Krivulja običnog perceptrona počinje blizu 0,58. U epohi 10 dosegne oko 0,82. Nakon toga snažno oscilira između otprilike 0,81 i 0,90 tijekom cijelog pokusa. <span class="ref" data-k="n:02-perceptron__perceptron:27"></span></p>
+<p>Tablica prikazuje srednju točnost na skupu za testiranje plus-minus standardnu devijaciju na 40 ponavljanja. <span class="ref" data-k="n:02-perceptron__perceptron:28"></span></p>
+<div class="tw"><table>
+<thead><tr><th>epohe</th><th>običan</th><th>usrednjeni</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>0,618 ± 0,212</td><td>0,425 ± 0,074</td></tr>
+<tr><td>5</td><td>0,795 ± 0,135</td><td>0,868 ± 0,024</td></tr>
+<tr><td>20</td><td>0,831 ± 0,124</td><td>0,913 ± 0,014</td></tr>
+<tr><td>50</td><td>0,875 ± 0,068</td><td>0,918 ± 0,010</td></tr>
+<tr><td>150</td><td>0,885 ± 0,042</td><td>0,917 ± 0,013</td></tr>
+</tbody>
+</table></div>
+<p><span class="ref" data-k="n:02-perceptron__perceptron:28"></span></p>
+<p>Iz tablice slijede sljedeći zaključci. <span class="ref" data-k="n:02-perceptron__perceptron:28"></span></p>
+<ul>
+<li>Usrednjena verzija je bolja otprilike od 5 epoha nadalje, za otprilike 3 do 8 postotnih bodova. Njezina je standardna devijacija 3 do 9 puta manja. <span class="ref" data-k="n:02-perceptron__perceptron:28"></span></li>
+<li>Podaci nisu skalirani i nisu savršeno linearno razdvojivi. Običan perceptron zato nikad ne konvergira i stalno oscilira. <span class="ref" data-k="n:02-perceptron__perceptron:28"></span></li>
+<li>Iznimka je epoha 1. Tamo je usrednjena verzija lošija (0,425). Prosjek još sadrži nasumične početne težine i rane loše težine. <span class="ref" data-k="n:02-perceptron__perceptron:28"></span></li>
+<li>Cijena je jedno dodatno zbrajanje vektora po primjeru i jedan dodatni pohranjeni vektor. Oboje je zanemarivo. <span class="ref" data-k="n:02-perceptron__perceptron:28"></span></li>
+</ul>
+<div class="callout"><b>Pazi.</b> Tablica navodi 40 ponavljanja, a kod u bilježnici izvodi 10. Bilježnica ne objašnjava tu nepodudarnost, pa <span class="own-text">tablica najvjerojatnije potječe iz drugog izvođenja</span><span class="own-tag">vlastito objašnjenje</span>. Dva skupa brojeva slažu se u trendu, ali se ne podudaraju znamenku po znamenku. <span class="ref" data-k="n:02-perceptron__perceptron:24"></span><span class="ref" data-k="n:02-perceptron__perceptron:28"></span></div>
+
+<h4>Primjer u 2D i geometrija učenja</h4>
+<p>S dvije značajke klasifikacija znači povući pravac koji razdvaja dvije klase. Perceptron može klasificirati samo <i>linearno razdvojive</i> skupove. Računa linearnu kombinaciju značajki. U višim dimenzijama pronalazi hiperravninu. Hiperravnina uvijek dijeli prostor na dva dijela. Zato perceptron rješava samo binarnu klasifikaciju. <span class="ref" data-k="n:02-perceptron__perceptron:29"></span></p>
+<p>Demo koristi <code>make_blobs(n_features=2, centers=2, n_samples=1000, random_state=18, cluster_std=4)</code>. Dva klastera, sa središtima blizu (2, 1) i (9, -7), znatno se preklapaju. <span class="ref" data-k="n:02-perceptron__perceptron:31"></span> Jedan <code>SimplePerceptron</code> sa stupcem pomaka (<code>np.column_stack((X, b))</code>) uči zadanih 100 epoha. <span class="ref" data-k="n:02-perceptron__perceptron:32"></span></p>
+<p>Rezultati: težine \((w_1,w_2,b)=(5.513,\,-3.770,\,-30.879)\), točnost na skupu za treniranje <b>0,799</b>, granica odluke prolazi kroz (0, -8,19) i (10, 6,43). <span class="ref" data-k="n:02-perceptron__perceptron:33"></span><span class="ref" data-k="n:02-perceptron__perceptron:34"></span><span class="ref" data-k="n:02-perceptron__perceptron:36"></span> Težine se razlikuju od izvođenja do izvođenja jer kod ne postavlja sjeme. <span class="ref" data-k="n:02-perceptron__perceptron:33"></span></p>
+<p><b>Što prikazuju slike.</b> Lijevi graf ("truth") prikazuje 1000 točaka i crveni pravac odluke, koji raste udesno. Točke iznad i lijevo od pravca većinom su ljubičaste. Točke ispod i desno većinom su žute. Nekoliko pogrešaka leži blizu pravca. Desni graf ("prediction") boji točke prema predviđenoj klasi. Podjela točno prati crveni pravac. <span class="ref" data-k="n:02-perceptron__perceptron:37"></span> Animacija povijesti <code>weight_history</code> pokazuje kako se pravac okreće i pomiče iz epohe u epohu. U spremljenom izlazu ostao je samo zadnji okvir ("iteration: 100"), pravac gotovo jednak gornjem. <span class="ref" data-k="n:02-perceptron__perceptron:38"></span></p>
+<p>Sljedeći pregled opisuje geometriju učenja. <span class="ref" data-k="n:02-perceptron__perceptron:39"></span></p>
+<ul>
+<li>Težine određuju hiperravninu \(\langle\boldsymbol{w},\boldsymbol{x}\rangle=0\) kroz ishodište. Vektor \(\boldsymbol{w}\) je njezin normalni vektor. Točke s \(\langle\boldsymbol{w},\boldsymbol{x}\rangle\ge 0\) pripadaju klasi 1. <span class="ref" data-k="n:02-perceptron__perceptron:39"></span></li>
+<li>Primjer klase 1 koji je klasificiran kao 0 pomiče \(\boldsymbol{w}\) <i>prema</i> \(\boldsymbol{x}\). Primjer klase 0 koji je klasificiran kao 1 pomiče \(\boldsymbol{w}\) <i>od</i> \(\boldsymbol{x}\). Točni primjeri ništa ne mijenjaju. <span class="ref" data-k="n:02-perceptron__perceptron:39"></span></li>
+<li>Ako su klase linearno razdvojive, teorem o konvergenciji perceptrona jamči savršeno razdvajajuću hiperravninu u konačno mnogo koraka. Inače težine osciliraju. Zato usrednjena verzija radi bolje. <span class="ref" data-k="n:02-perceptron__perceptron:39"></span></li>
+</ul>
+<p>Da bi se pravac nacrtao iz težina \((w_1,w_2,b)\), riješi se \(w_1x_1+w_2x_2+b=0\). <span class="ref" data-k="n:02-perceptron__perceptron:39"></span></p>
+<span class="eq">\[ x_2=-\frac{w_1}{w_2}\,x_1-\frac{b}{w_2}, \qquad w_2\ne 0. \]</span>
+<p><span class="ref" data-k="n:02-perceptron__perceptron:39"></span> Upravo to računa <code>calc_hyperplane</code> (<code>-(w[2] + x * w[0]) / w[1]</code>). <span class="ref" data-k="n:02-perceptron__perceptron:35"></span><span class="ref" data-k="n:02-perceptron__perceptron:39"></span></p>
+<p><b>Zašto pomak?</b> Bez pomaka granica \(w_1x_1+w_2x_2=0\) uvijek prolazi kroz ishodište. Može se samo rotirati. Pomak paralelno pomiče pravac, s odsječkom \(-b/w_2\). Jednako tako, pomak je prag aktivacije. Neuron se aktivira kad je \(\langle\boldsymbol{w},\boldsymbol{x}\rangle\ge -b\). Kod svakom primjeru dodaje konstantan ulaz 1. Težina pomaka uči se kao i svaka druga težina. <span class="ref" data-k="n:02-perceptron__perceptron:39"></span><span class="ref" data-k="n:02-perceptron__perceptron:21"></span></p>
+<div class="callout"><b>Što naučiti.</b> (1) Perceptron je linearni klasifikator. (2) Učenje znači pomicanje hiperravnine. Samo pogreške uzrokuju pomak. (3) Na podacima koji nisu razdvojivi obično učenje perceptrona nikad ne miruje. Usrednjavanje povijesti težina jeftin je popravak. Usrednjeni perceptron dao je oko 0,92 točnosti na skupu za testiranje, prema 0,89 za običan, u tablici sa 40 ponavljanja. Ispisani rezultat s 10 izvođenja bio je 0,93 prema 0,89.<span class="ref" data-k="n:02-perceptron__perceptron:24"></span> (4) Uvijek uključi ulaz za pomak. <span class="ref" data-k="n:02-perceptron__perceptron:28"></span><span class="ref" data-k="n:02-perceptron__perceptron:39"></span></div>
+<div class="callout"><b>Pazi.</b> Rezanje <code>[:, :-2]</code> uklanja zadnja dva stupca, pomak i oznake. Eksperiment s rakom dojke dodaje stupac pomaka, a zatim ga tim rezanjem ponovno uklanja. Autorov komentar kaže da treba koristiti <code>-1</code> kako bi se pomak zadržao. Taj eksperiment zato uči bez pomaka. Eksperiment u 2D ga koristi. <span class="ref" data-k="n:02-perceptron__perceptron:24"></span><span class="ref" data-k="n:02-perceptron__perceptron:32"></span></div>
+
+
+<h3>Izračun jednog neurona</h3>
+<p>Opći umjetni neuron računa ponderirani zbroj ulaza uz pomak. Zatim na taj zbroj primjenjuje aktivacijsku funkciju \(\varphi\):</p>
+<p><span class="eq">\[ z = w_1 x_1 + w_2 x_2 + w_3 x_3 + b \;\rightarrow\; a = \varphi(z) \]</span>
+Lanac ima tri koraka: ponderirani zbroj uz pomak, zatim aktivacijska funkcija, zatim izlaz \(a\). Perceptron je poseban slučaj u kojem je \(\varphi\) funkcija predznaka. <span class="ref" data-k="s:p02:05"></span><span class="ref" data-k="s:p02:08"></span></p>
+<h4>Riješeni primjer</h4>
+<p>Uzmimo \(x = (2;\,1)\), \(w = (0.5;\,-1)\), \(b = 0.5\). Tada je
+<span class="eq">\[ z = 0.5\cdot 2 - 1\cdot 1 + 0.5 = 0.5. \]</span>
+Uz ReLU izlaz je \(\mathrm{ReLU}(0.5) = 0.5\). Uz sigmoid je \(\sigma(0.5) \approx 0.622\). Isti ponderirani zbroj uz pomak stoga može dati različite izlaze ovisno o aktivaciji. <span class="ref" data-k="s:p02:09"></span></p>
+<p>Interaktivni prikaz s predavanja koristi ulaz \(x = (1;\,0.5)\) uz \(w_1 = 1\), \(w_2 = -1\), \(b = 0\). Daje \(z = 1\cdot 1.00 + 0.5\cdot(-1.00) + 0.00 = 0.50\), \(\mathrm{ReLU}(z) = 0.50\) i \(\sigma(z) = 0.62\). <span class="ref" data-k="s:p02:10"></span></p>
+
+<h3>Od neurona do sloja</h3>
+<p>U sloju svaki izlazni neuron \(j\) ima vlastite težine \(w_{ji}\) i pomak \(b_j\):
+<span class="eq">\[ z_j = \sum_i w_{ji} x_i + b_j \quad\Longleftrightarrow\quad z = Wx + b. \]</span>
+Indeks \(j\) označava izlazni neuron. Indeks \(i\) označava njegov ulaz. Slaganjem svih neurona zbroj postaje jedan umnožak matrice i vektora. Redak \(j\) matrice \(W\) sadrži težine neurona \(j\). <span class="ref" data-k="s:p02:16"></span><span class="ref" data-k="s:p02:11"></span></p>
+
+<h4>Potpuno povezani sloj: struktura i broj parametara</h4>
+<p>Promotrimo potpuno povezani (<i>potpuno povezan</i>, engl. dense) sloj s 4 ulaza i 3 neurona. Svaki neuron prima sva 4 ulaza. Zato ima 12 težina i 3 pomaka, odnosno <b>15 parametara</b>. Matrica težina je \(W \in \mathbb{R}^{3\times 4}\). Ima 3 retka za neurone i 4 stupca za ulaze. <span class="ref" data-k="s:p02:16"></span></p>
+<p>Izračun je \(z = Wx + b\), a zatim \(a = \varphi(z)\). Iz 4 ulaza dobivamo 3 ponderirana zbroja, po jedan za svaki neuron. Funkcija \(\varphi\) primjenjuje se na svaki od 3 rezultata. Dimenzije: \(x\) ima 4 vrijednosti, \(W\) ima 3 × 4 težine, a \(z\) i \(a\) imaju po 3 vrijednosti. <span class="ref" data-k="s:p02:17"></span></p>
+<div class="callout"><p><b>Pravilo brojanja (iz primjera 4 na 3).</b> Broj težina jednak je broju neurona puta broj ulaza. Broj pomaka jednak je broju neurona. Ovdje je 3 × 4 + 3 = 15. <span class="ref" data-k="s:p02:16"></span> <span class="own-text">isto pravilo vrijedi za svaki potpuno povezani sloj s n_in ulaza i n_out neurona. Daje n_out · n_in + n_out parametara.</span><span class="own-tag">vlastito objašnjenje</span></p></div>
+
+<h4>Obrada više primjera odjednom (mini-skupina)</h4>
+<p>Isti sloj može istodobno obraditi više primjera. Uz 8 ulaznih primjera s po 4 značajke, \(X\) ima oblik 8 × 4. Sloj ima \(W\) oblika 3 × 4. Izlaz \(Z\) ima oblik 8 × 3, a svaki redak sadrži 3 izlazne vrijednosti. Težine i pomaci dijele se među primjerima. Zato obrada skupine primjera ne povećava broj parametara. <span class="ref" data-k="s:p02:18"></span></p>
+
+<h4>Zašto su dimenzije važne</h4>
+<p>Za jedan primjer vrijedi \(x : (4,)\) i \(W : (3,4)\). Za više primjera vrijedi \(X : (8,4)\) i \(Z : (8,3)\). Oblik govori koliko vrijednosti imamo po svakoj dimenziji. Pokazuje i može li se operacija uopće izvesti. <span class="ref" data-k="s:p02:19"></span></p>
+
+<h3>Organizacija višeslojne mreže</h3>
+<p>U potpuno povezanoj mreži, na primjer s ulaznim slojem od 3 neurona, skrivenim slojem 1 od 4, skrivenim slojem 2 od 3 i izlaznim slojem od 2, svi su neuroni susjednih slojeva povezani. Skriveni slojevi transformiraju ulaz prije izlaznog sloja. <span class="ref" data-k="s:p02:12"></span></p>
+<p>Promatrano kao računski graf, čvorovi su neuroni ili računske operacije. Bridovi su usmjerene ovisnosti koje prenose rezultate. Unaprijedna mreža (engl. feed-forward) je usmjereni aciklički graf (DAG). Rekurentne mreže, nasuprot tome, imaju stanje i povratne veze. <span class="ref" data-k="s:p02:13"></span></p>
+<ul>
+<li><b>Ulazni sloj:</b> prima ulazne značajke.</li>
+<li><b>Skriveni slojevi:</b> računaju nove reprezentacije.</li>
+<li><b>Izlazni sloj:</b> proizvodi rezultat.</li>
+</ul>
+<p>Ulazni sloj se obično ne ubraja među slojeve s parametrima koji se uče. <span class="ref" data-k="s:p02:14"></span></p>
+<p>Rani skriveni slojevi tvore kombinacije ulaznih značajki. Kasniji slojevi tvore nove kombinacije tih kombinacija. Svaki sloj računa novu reprezentaciju. Broj neurona ne mora rasti s dubinom. <span class="ref" data-k="s:p02:15"></span></p>
+
+<h3>Početne vrijednosti težina i pomaka</h3>
+<p>Prije učenja moramo inicijalizirati parametre. Tako signal u mreži stabilno prolazi. <span class="ref" data-k="s:p02:20"></span></p>
+<ul>
+<li><b>Zašto svim težinama ne dati istu vrijednost?</b> Neuroni u istom sloju mogli bi naučiti jednake reprezentacije. Različite početne vrijednosti razbijaju tu simetriju. <span class="ref" data-k="s:p02:20"></span></li>
+<li><b>Zašto je važna veličina težina?</b> Prevelike vrijednosti mogu pojačavati signale. Premale vrijednosti mogu ih smanjivati. <span class="ref" data-k="s:p02:20"></span></li>
+</ul>
+<p>Dva standardna pravila određuju varijancu težina:</p>
+<div class="tw"><table>
+<tr><th>Shema</th><th>Varijanca</th><th>Tipična uporaba</th></tr>
+<tr><td>Glorot / Xavier</td><td>\(\operatorname{Var}(W) \approx \dfrac{2}{n_{in}+n_{out}}\)</td><td>često uz tanh</td></tr>
+<tr><td>He / Kaiming</td><td>\(\operatorname{Var}(W) \approx \dfrac{2}{n_{in}}\)</td><td>uobičajen izbor uz ReLU</td></tr>
+</table></div>
+<p>Prava početna skala ovisi o broju ulaza, broju izlaza i aktivaciji. <span class="ref" data-k="s:p02:21"></span></p>
+
+<h3>U praksi: usporedba načina inicijalizacije težina</h3>
+<p>Bilježnica mjeri utjecaj mjerila početnih težina iz gornjeg odjeljka na učenje.</p>
+<p>Predložak traži dva eksperimenta. Riješena bilježnica jedino sadrži odgovore. U predlošku su oba eksperimenta i zadnja ćelija s kodom prazni. <span class="ref" data-k="n:04-nn-from-scratch__nn_from_scratch:63"></span><span class="ref" data-k="n:04-nn-from-scratch__nn_from_scratch:64"></span><span class="ref" data-k="n:04-nn-from-scratch__nn_from_scratch:65"></span> Eksperiment inicijalizira težine s (a) \(\mathcal N(0,1)\) i (b) \(\mathcal N(0,\frac1{n_{in}})\), to jest <i>LeCun normal</i>. Točnost na skupu za testiranje po epohama crta se za He, (a) i (b) na jednom grafu. <span class="ref" data-k="n:04-nn-from-scratch__DrazenBaric_Vj04:2"></span></p>
+<p>Riješena bilježnica mijenja <code>Network.__init__</code>. Metoda prima argument <code>init</code> koji određuje mjerilo težina. <span class="ref" data-k="n:04-nn-from-scratch__DrazenBaric_Vj04:4"></span></p>
+<pre><code>scale = {'he':     lambda x: np.sqrt(2/x),
+         'normal': lambda x: 1.0,
+         'lecun':  lambda x: np.sqrt(1/x)}[init]
+self.weights = [np.random.randn(y, x) * scale(x) for x, y in zip(sizes[:-1], sizes[1:])]<span class="ref" data-k="n:04-nn-from-scratch__DrazenBaric_Vj04:4"></span></code></pre>
+<p>Riješena bilježnica mijenja <code>fit</code> tako da vraća točnost na skupu za testiranje po epohi. Tri mreže uče se u petlji. Svaka ima arhitekturu 784-30-10, sigmoidu, 15 epoha, mini-skupinu 64, \(\eta=1.0\) i sjeme postavljeno na 7. <span class="ref" data-k="n:04-nn-from-scratch__DrazenBaric_Vj04:4"></span><span class="ref" data-k="n:04-nn-from-scratch__DrazenBaric_Vj04:7"></span><span class="ref" data-k="n:04-nn-from-scratch__DrazenBaric_Vj04:9"></span></p>
+<div class="tw"><table>
+<thead><tr><th>Inicijalizacija</th><th>točnost na skupu za testiranje, epoha 1</th><th>epoha 5</th><th>epoha 15</th></tr></thead>
+<tbody>
+<tr><td>He normal, \(\mathrm{Var}=2/n_{in}\)</td><td>90,63%</td><td>93,68%</td><td>95,20%</td></tr>
+<tr><td>LeCun normal (b), \(\mathrm{Var}=1/n_{in}\)</td><td>90,68%</td><td>93,75%</td><td>95,16%</td></tr>
+<tr><td>jedinična normalna (a), \(\mathrm{Var}=1\)</td><td>66,43%</td><td>86,66%</td><td>91,47%</td></tr>
+</tbody>
+</table></div>
+<p><span class="ref" data-k="n:04-nn-from-scratch__DrazenBaric_Vj04:9"></span></p>
+<p><b>Što prikazuje slika.</b> Slika je jedan linijski graf s oznakama. Na osi x su epohe od 1 do 15. Na osi y je točnost na skupu za testiranje, od oko 0,65 do 0,96. Krivulje He i LeCun gotovo se preklapaju. Počinju blizu 0,907 i završavaju blizu 0,95. Krivulja jedinične normalne počinje puno niže, na oko 0,665. U epohi 2 skoči na oko 0,787. Zatim se polako penje do oko 0,915. Tijekom svih 15 epoha ostaje jasno ispod ostalih dviju. <span class="ref" data-k="n:04-nn-from-scratch__DrazenBaric_Vj04:10"></span></p>
+<p>Riješena bilježnica nema pisani zaključak. Iz brojeva slijedi: s jediničnom varijancom i 784 ulaza predaktivacije \(z=\sum_i w_ix_i+b\) imaju veliku apsolutnu vrijednost. Sigmoida se zasiti, s izlazima blizu 0 ili 1, gdje je njezina derivacija \(\sigma'(z)\) gotovo nula. Gradijenti su zato sitni i učenje sporo počinje. Skaliranje varijance s \(1/n_{in}\) ili \(2/n_{in}\) drži \(z\) u osjetljivom području. He i LeCun razlikuju se za faktor dva u varijanci. Ovdje ta razlika jedva da ima učinka. <span class="ref" data-k="n:04-nn-from-scratch__DrazenBaric_Vj04:9"></span> <span class="own-tag">vlastito objašnjenje</span></p>
+<div class="callout"><b>Što naučiti.</b> Mjerilo inicijalizacije je vrlo važno. Ista mreža, isti optimizator i isti podaci gube oko 4 boda konačne točnosti na skupu za testiranje. Također gube veliki dio u epohi 1 (66% prema 91%). To se događa kad težine počinju s varijancom 1, a ne \(1/n_{in}\) ili \(2/n_{in}\). Mjerilo treba ovisiti o broju ulaza \(n_{in}\). <span class="ref" data-k="n:04-nn-from-scratch__DrazenBaric_Vj04:9"></span></div>
+
+
+<h3>Zašto je nelinearnost nužna</h3>
+<p>Pretpostavimo da dva sloja ne koriste nelinearnu aktivaciju: \(z_1 = W_1 x + b_1\) i \(z_2 = W_2 z_1 + b_2\). Uvrštavanjem dobivamo
+<span class="eq">\[ z_2 = (W_2 W_1)x + (W_2 b_1 + b_2). \]</span>
+Dakle, više uzastopnih linearnih slojeva s pomakom može se zamijeniti jednim takvim slojem. <span class="ref" data-k="s:p02:22"></span></p>
+
+<h4>Riješeni primjer: čisto linearna mreža</h4>
+<p>Uzmimo mrežu s ulazima A i B, dva skrivena sloja (C i D, zatim E i F) i jednim izlazom G. Težine su: A prema C = 2, A prema D = 3, B prema C = 4, B prema D = 1, C prema E = 3, C prema F = 4, D prema E = 1, D prema F = 2, E prema G = 2 i F prema G = 3. <span class="ref" data-k="s:p02:23"></span></p>
+<ol>
+<li>Prvi sloj: \(C = 2A + 4B\) i \(D = 3A + B\). To su linearne kombinacije od A i B. <span class="ref" data-k="s:p02:24"></span></li>
+<li>Drugi sloj, uvrštavanjem C i D: \(E = 9A + 13B\) i \(F = 14A + 18B\). <span class="ref" data-k="s:p02:25"></span></li>
+<li>Izlaz: \(G = 2E + 3F = 60A + 80B\). <span class="ref" data-k="s:p02:26"></span></li>
+</ol>
+<p>Višeslojna mreža bez nelinearnosti svodi se na jednu linearnu kombinaciju ulaza. <span class="ref" data-k="s:p02:26"></span></p>
+<p>Općenito, bez nelinearnosti vrijedi \(f(x) = Wx + b\). Mnogo slojeva tada je jednako jednoj afinoj transformaciji. S nelinearnošću, \(f(x) = W_2\varphi(W_1 x + b_1) + b_2\), mreža može aproksimirati složenije funkcijske odnose. Nelinearna aktivacija povećava skup funkcija koje mreža može predstavljati. <span class="ref" data-k="s:p02:27"></span></p>
+<h4>Učinak aktivacije na izlaz</h4>
+<p>Usporedimo dva modela s istim težinama. Bez aktivacije je \(y = 2x - 3\). S ReLU-om je \(y = 2\cdot\max(0, x-1) - 1\). Za \(x = 0\) prvi model daje \(-3.0\), a drugi \(-1.0\). Za \(x < 1\) ReLU je nula, pa izlaz ostaje \(-1\). Nakon \(x = 1\) krivulja raste. <span class="ref" data-k="s:p02:28"></span></p>
+<div class="callout"><p><b>Pazi.</b> Više uzastopnih slojeva bez nelinearne aktivacije može se zamijeniti jednim linearnim slojem. Tada mreža ostaje linearan model. <span class="ref" data-k="s:p02:22"></span><span class="ref" data-k="s:p02:26"></span></p></div>
+
+<h3>Aktivacijske funkcije</h3>
+<p>Predavanje razlikuje dvije skupine. Prva se skupina koristi unutar neurona: koračna funkcija, ReLU i leaky ReLU, sigmoid i tanh. Druga se skupina koristi na izlazu mreže: identitet, sigmoid i softmax. <span class="ref" data-k="s:p02:29"></span></p>
+<div class="tw"><table>
+<tr><th>Funkcija</th><th>Definicija i ponašanje</th><th>Napomene</th></tr>
+<tr><td>Koračna funkcija</td><td>\(H(z)=0\) za \(z<0\), \(H(z)=1\) za \(z\ge 0\)</td><td>Diskretna odluka pri pragu. Derivacija je nula gotovo svugdje, a u pragu funkcija nije derivabilna. Prikladna za odlučivanje. Nepogodna kao skrivena aktivacija za učenje gradijentom. <span class="ref" data-k="s:p02:30"></span></td></tr>
+<tr><td>ReLU</td><td>\(\mathrm{ReLU}(z)=\max(0,z)\): izlaz 0 za \(z<0\), \(z\) za \(z>0\)</td><td>Derivacija je nula na negativnoj strani. Jednostavna nelinearnost, česta u skrivenim slojevima. <span class="ref" data-k="s:p02:31"></span></td></tr>
+<tr><td>Sigmoid</td><td>S-krivulja koja raste od otprilike 0 do otprilike 1</td><td>zasićuje se za velike apsolutne vrijednosti ulaza <span class="ref" data-k="s:p02:32"></span></td></tr>
+<tr><td>tanh</td><td>S-krivulja koja raste od otprilike −1 do otprilike 1</td><td>zasićuje se za velike apsolutne vrijednosti ulaza <span class="ref" data-k="s:p02:32"></span></td></tr>
+<tr><td>Leaky ReLU</td><td>blagi nenulti nagib i za negativne ulaze</td><td>izbjegava ravnu nultu stranu ReLU-a <span class="ref" data-k="s:p02:33"></span></td></tr>
+<tr><td>Softplus</td><td>glatka krivulja, gotovo nula za negativne \(z\), približno linearna za velike \(z\)</td><td>glatka funkcija <span class="ref" data-k="s:p02:33"></span></td></tr>
+</table></div>
+<p>Derivacija \(\varphi'(z)\) pokazuje lokalnu osjetljivost izlaza na malu promjenu predaktivacije. U interaktivnom prikazu ReLU za \(z = 0.5\) daje \(\varphi(z) = 0.500\) i \(\varphi'(z) = 1\). <span class="ref" data-k="s:p02:34"></span></p>
+
+<h3>Izlazni sloj i zadatak</h3>
+<p>Za skrivene slojeve ReLU je jednostavna zadana opcija. Tanh, sigmoid i druge funkcije javljaju se u specifičnim arhitekturama. Na izlazu aktivaciju određuje značenje predviđene veličine. Regresija ne koristi dodatnu aktivaciju. Binarna klasifikacija koristi sigmoid. Višeklasna klasifikacija koristi softmax. <span class="ref" data-k="s:p02:36"></span></p>
+
+<h4>Regresija: identitetski izlaz</h4>
+<p>Neka je \(h\) izlaz zadnjeg skrivenog sloja. Izlazni neuron računa \(\hat{y} = w^T h + b\), pri čemu je \(w\) vektor težina izlaznog neurona, a \(b\) njegov pomak. To je identitetska aktivacija \(\varphi(z)=z\). Ona ne mijenja izlaz. Često je prikladna za regresiju. <span class="ref" data-k="s:p02:35"></span></p>
+
+<h4>Binarna klasifikacija: jedan sigmoidni izlaz</h4>
+<p>Izlazni neuron najprije računa \(z = w^T h + b\). Ta vrijednost nema ograničen raspon. Zatim \(p = \sigma(z)\) leži u intervalu od 0 do 1. Izlaz \(p\) može služiti kao procjena vjerojatnosti pozitivne klase. <span class="ref" data-k="s:p02:37"></span></p>
+
+<h4>Softmax za više klasa</h4>
+<p>Softmax pretvara sirove izlazne vrijednosti u udjele čiji je zbroj 1. Za sirove izlaze 1,0, 2,0 i 3,0 za klase A, B i C softmax daje 9,0 %, 24,5 % i 66,5 %. <span class="ref" data-k="s:p02:38"></span> Veća sirova vrijednost daje veći rezultat nakon softmaxa. Rezultati leže između 0 i 1. Njihov je zbroj uvijek 1. <span class="ref" data-k="s:p02:39"></span></p>
+<p><span class="own-text">standardna definicija je \(\operatorname{softmax}(z)_k = e^{z_k}/\sum_j e^{z_j}\). Provjera: \(e^1+e^2+e^3 \approx 30.19\). Dakle, klasa C dobiva \(20.09/30.19 \approx 66.5\,\%\).</span><span class="own-tag">vlastito objašnjenje</span></p>
+<h4>Višeklasna i višelabelna klasifikacija</h4>
+<div class="tw"><table>
+<tr><th>Situacija</th><th>Obrada izlaza</th></tr>
+<tr><td>Jedna klasa od više (međusobno isključive)</td><td>softmax obrađuje sve izlaze zajedno. Ukupan zbroj je 1.</td></tr>
+<tr><td>Istodobno je moguće više oznaka</td><td>sigmoid se primjenjuje zasebno na svaki izlaz. Zbroj nije nužno 1.</td></tr>
+</table></div>
+<p>Način normalizacije ovisi o tome jesu li klase međusobno isključive. <span class="ref" data-k="s:p02:40"></span></p>
+
+<h4>Tumačenje softmaxa</h4>
+<p>Izlazi softmaxa su svi pozitivni. Njihov je zbroj 1. Veći sirovi izlaz daje veći udio. Međutim, velika vrijednost ne znači nužno pouzdanu predikciju. Pouzdanost se mora procijeniti na neviđenim podacima. Softmax opisuje relativne udjele izlaza. Sam po sebi ne jamči kalibriran model. <span class="ref" data-k="s:p02:41"></span></p>
+<div class="callout"><p><b>Pazi.</b> Softmax udio od 66,5 % je relativni udio klase među izlazima. Pouzdanost modela procjenjujemo na neviđenim podacima. Često se pogrešno misli da velika vrijednost izlaza znači pouzdanu predikciju. <span class="ref" data-k="s:p02:38"></span><span class="ref" data-k="s:p02:39"></span><span class="ref" data-k="s:p02:41"></span></p></div>
+
+<h3>U praksi: unaprijedna mreža za MNIST</h3>
+<p>Bilježnica uči unaprijednu mrežu iz gornjeg odjeljka na skupu MNIST.</p>
+
+<h4>Zašto ići dalje od perceptrona</h4>
+<p>Perceptron ima tri ograničenja. Ne može naučiti problem koji nije linearno razdvojiv. Njegov izlaz poprima samo vrijednosti 0 i 1. Mala promjena ulaza može uzrokovati veliku promjenu izlaza. Unaprijedne mreže mogu naučiti nelinearne granice. <span class="ref" data-k="n:03-feedforward__feedforward:5"></span><span class="ref" data-k="n:03-feedforward__feedforward:6"></span></p>
+<p>Unaprijedna mreža ima ulazni sloj, skrivene slojeve i izlazni sloj. Neuroni u jednom sloju dijele istu aktivacijsku funkciju. Slojevi su <i>potpuno povezani</i> (FC). Svaki neuron svoju vrijednost prosljeđuje samo naprijed, prema višim slojevima. <span class="ref" data-k="n:03-feedforward__feedforward:9"></span> Bilježnica prikazuje četiri uobičajene aktivacije: sigmoidu \(1/(1+e^{-z})\), tanh, ReLU \(\max(0,z)\) i leaky ReLU \(\max(\varepsilon z,z)\) uz \(\varepsilon\ll 1\). <span class="ref" data-k="n:03-feedforward__feedforward:10"></span></p>
+
+<h4>Predložak: podaci i referentni model</h4>
+<p><b>MNIST</b> se sastoji od 70000 slika u sivim tonovima veličine 28x28 piksela u 10 klasa (znamenke od 0 do 9). To je "Hello World" dubokog učenja. Skup za testiranje sadrži znamenke koje su napisali ljudi čiji rukopis <i>nije</i> u skupu za treniranje. <span class="ref" data-k="n:03-feedforward__feedforward:12"></span><span class="ref" data-k="n:03-feedforward__feedforward:13"></span> Oblici: skup za treniranje <code>(60000, 28, 28)</code>, skup za testiranje <code>(10000, 28, 28)</code>. <span class="ref" data-k="n:03-feedforward__feedforward:15"></span> Pikseli su <code>uint8</code> vrijednosti u [0, 255]. Dijeljenjem s 255 pretvaraju se u <code>float32</code> vrijednosti u [0, 1]. <span class="ref" data-k="n:03-feedforward__feedforward:20"></span><span class="ref" data-k="n:03-feedforward__feedforward:21"></span><span class="ref" data-k="n:03-feedforward__feedforward:22"></span></p>
+<p>Prvih 25 slika za treniranje čita se 5 0 4 1 9 / 2 1 3 1 4 / 3 5 3 6 1 / 7 2 8 6 9 / 4 0 9 1 1. Prva slika (petica) ima crne rubove. <span class="ref" data-k="n:03-feedforward__feedforward:17"></span><span class="ref" data-k="n:03-feedforward__feedforward:19"></span> Najveća vrijednost piksela u cijelom skupu je 255.<span class="ref" data-k="n:03-feedforward__feedforward:20"></span> Maksimum same prve slike nije ispisan.</p>
+<p>Referentni model: <span class="ref" data-k="n:03-feedforward__feedforward:26"></span></p>
+<pre><code>model = tf.keras.Sequential([
+    tf.keras.Input(shape=(28, 28)),
+    tf.keras.layers.Flatten(),
+    tf.keras.layers.Dense(64, activation='relu'),
+    tf.keras.layers.Dense(64, activation='relu'),
+    tf.keras.layers.Dense(10, activation='softmax')
+])<span class="ref" data-k="n:03-feedforward__feedforward:26"></span></code></pre>
+<p>Sažetak navodi 55.050 parametara koji se uče. Dense(64) na 784 ulaza ima \(784\cdot 64+64=50{,}240\). Drugi Dense(64) ima 4.160. Izlazni sloj ima 650. <span class="ref" data-k="n:03-feedforward__feedforward:28"></span><span class="ref" data-k="n:03-feedforward__feedforward:29"></span></p>
+<p><b>Softmax</b> modelira distribuciju vjerojatnosti po klasama. Koristi se u izlaznom sloju višeklasne klasifikacije. <span class="ref" data-k="n:03-feedforward__feedforward:27"></span> Funkcija gubitka je <b>kategorijska križna entropija</b>. Ona "mjeri razliku dviju distribucija". Treba one-hot oznake, koje se prave pomoću <code>tf.keras.utils.to_categorical</code>: <span class="ref" data-k="n:03-feedforward__feedforward:33"></span><span class="ref" data-k="n:03-feedforward__feedforward:34"></span></p>
+<span class="eq">\[ L(\hat{\boldsymbol y},\boldsymbol y)=-\sum_{i=0}^{9}y_i\log\hat y_i \]</span>
+<p><span class="ref" data-k="n:03-feedforward__feedforward:33"></span> Na primjer, oznaka 5 postaje <code>[0,0,0,0,0,1,0,0,0,0]</code>. <span class="ref" data-k="n:03-feedforward__feedforward:36"></span></p>
+<p>Model se kompilira s <code>loss='categorical_crossentropy'</code>, <code>optimizer='sgd'</code> <span class="own-text">(zadana stopa učenja u Kerasu, 0,01)</span><span class="own-tag">vlastito objašnjenje</span> i <code>metrics=['accuracy']</code>. Gubitak (<code>loss</code>) je ono što učenje minimizira. Optimizator (<code>optimizer</code>) određuje kako se težine mijenjaju. Metrike (<code>metrics</code>) se samo prate. <span class="ref" data-k="n:03-feedforward__feedforward:31"></span><span class="ref" data-k="n:03-feedforward__feedforward:32"></span> <b>SGD</b> mijenja težine u smjeru negativnog gradijenta. <span class="ref" data-k="n:03-feedforward__feedforward:40"></span></p>
+<span class="eq">\[ \boldsymbol{w}^{(k+1)}\leftarrow\boldsymbol{w}^{(k)}-\alpha\,\nabla_{\boldsymbol w}J\big(\boldsymbol{w}^{(k)};\text{data}\big), \]</span>
+<p>Ovdje je \(J\) prosječni gubitak na podacima, a \(\alpha\) je stopa učenja. <span class="ref" data-k="n:03-feedforward__feedforward:40"></span></p>
+
+<h4>Rezultati predloška</h4>
+<p>Učenje koristi <code>fit(..., epochs=10, batch_size=32)</code>. To daje 1875 koraka po epohi. Nema podjele za validaciju. <span class="ref" data-k="n:03-feedforward__feedforward:39"></span> Vraćeni objekt <code>History</code> pohranjuje gubitak i metrike po epohi u <code>.history</code>. <span class="ref" data-k="n:03-feedforward__feedforward:38"></span></p>
+<div class="tw"><table>
+<thead><tr><th>Epoha</th><th>točnost na skupu za treniranje</th><th>gubitak na skupu za treniranje</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>0,8082</td><td>0,7210</td></tr>
+<tr><td>2</td><td>0,9071</td><td>0,3242</td></tr>
+<tr><td>5</td><td>0,9397</td><td>0,2074</td></tr>
+<tr><td>10</td><td>0,9613</td><td>0,1352</td></tr>
+</tbody>
+</table></div>
+<p><span class="ref" data-k="n:03-feedforward__feedforward:39"></span></p>
+<p><b>Krivulje učenja (slika).</b> Gubitak naglo pada, s oko 0,72 na 0,32, između epoha 1 i 2. Zatim se polako izravnava. Točnost raste s oko 0,81 na 0,91 pa se sporo penje. U epohi 10 još raste. Model još nije konvergirao. <span class="ref" data-k="n:03-feedforward__feedforward:41"></span></p>
+<p>Evaluacija na skupu za testiranje daje gubitak <b>0,1345</b> i točnost <b>96,09%</b>. <span class="ref" data-k="n:03-feedforward__feedforward:43"></span> Za testni uzorak 0 (prava oznaka 7) softmax daje klasi 7 vjerojatnost 0,9958. Ostale klase dobivaju sitne vrijednosti. Zato <code>argmax</code> vraća 7. <span class="ref" data-k="n:03-feedforward__feedforward:44"></span><span class="ref" data-k="n:03-feedforward__feedforward:45"></span> Prve tri predikcije su 7, 2, 1. Prva predikcija odgovara pravoj oznaci 7. <span class="ref" data-k="n:03-feedforward__feedforward:45"></span> Bilježnica ne ispisuje oznake uzoraka 1 i 2. <span class="ref" data-k="n:03-feedforward__feedforward:49"></span></p>
+<p><b>Matrica konfuzije (slika).</b> Toplinska karta nacrtana je na transponiranoj matrici. Retci su predviđene znamenke, a stupci prave znamenke. Dijagonala sadrži broj točnih za znamenke od 0 do 9: 968, 1116, 989, 974, 945, 842, 927, 975, 925, 948. Zbroj je 9609, a to je 96,09% od 10000. Najveće zamjene su: prava 4 predviđena kao 9 (22), prava 9 predviđena kao 4 (19), prava 7 predviđena kao 9 (17) i prava 7 predviđena kao 2 (16). <span class="ref" data-k="n:03-feedforward__feedforward:50"></span></p>
+
+<h4>Riješena bilježnica: mreža s tri skrivena sloja i analiza pogrešaka</h4>
+<p>Bilježnica trenira unaprijednu mrežu s <b>tri</b> skrivena sloja na MNIST-u. Umjesto <code>categorical_crossentropy</code> koristi <code>sparse_categorical_crossentropy</code>. Prikazuje nasumični uzorak od 18 pogrešno klasificiranih testnih slika, zajedno s predviđenom distribucijom vjerojatnosti po klasama. Uspoređuje prosječnu "pouzdanost" na pogrešno i na ispravno klasificiranim testnim primjerima. Pouzdanost je vjerojatnost dodijeljena predviđenoj klasi. <span class="ref" data-k="n:03-feedforward__DrazenBaric_Vj03:2"></span></p>
+<p><b>Treniranje.</b> Bilježnica dodaje treći sloj <code>Dense(64, relu)</code>. Model se kompilira s "sparse" gubitkom. Taj gubitak izravno prima cjelobrojne oznake, pa korak one-hot kodiranja otpada (<code>fit(X_train, y_train, ...)</code>). Optimizator je <code>sgd</code>. Veličina mini-skupine je 32, a model uči 10 epoha. <span class="ref" data-k="n:03-feedforward__DrazenBaric_Vj03:6"></span><span class="ref" data-k="n:03-feedforward__DrazenBaric_Vj03:7"></span><span class="ref" data-k="n:03-feedforward__DrazenBaric_Vj03:8"></span></p>
+<div class="tw"><table>
+<thead><tr><th>Epoha</th><th>točnost na skupu za treniranje</th><th>gubitak na skupu za treniranje</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>0,7748</td><td>0,7553</td></tr>
+<tr><td>5</td><td>0,9516</td><td>0,1658</td></tr>
+<tr><td>10</td><td>0,9710</td><td>0,0986</td></tr>
+</tbody>
+</table></div>
+<p><span class="ref" data-k="n:03-feedforward__DrazenBaric_Vj03:8"></span> Rezultat na skupu za testiranje: gubitak <b>0,1118</b>, točnost <b>96,54%</b>. To je nešto bolje od predloška s dva skrivena sloja (96,09%). No ta se dva izvođenja razlikuju u više od jednog aspekta, i oba su jednokratna. <span class="ref" data-k="n:03-feedforward__DrazenBaric_Vj03:9"></span><span class="ref" data-k="n:03-feedforward__feedforward:43"></span></p>
+<p><b>Prikaz pogrešaka.</b> Kod računa <code>probs = model.predict(X_test)</code>. Uzima <code>argmax</code>. Odabire indekse na kojima se predikcija razlikuje od oznake. Nasumično izvlači 18 njih i crta svaki kao par. Par čine slika s naslovom "true -&gt; predicted" i stupčasti dijagram 10 vjerojatnosti klasa. <span class="ref" data-k="n:03-feedforward__DrazenBaric_Vj03:11"></span></p>
+<pre><code>probs = model.predict(X_test)
+pred = probs.argmax(axis=1)
+wrong = np.where(pred != y_test)[0]
+sample = np.random.choice(wrong, 18, replace=False)<span class="ref" data-k="n:03-feedforward__DrazenBaric_Vj03:11"></span></code></pre>
+<p><b>Što prikazuje slika.</b> Uzorak je nasumičan pa se mijenja od izvođenja do izvođenja. U spremljenom izvođenju mnoge se pogreške dijele između dvije ili tri klase. Primjeri su 2 -&gt; 8 s obje vjerojatnosti oko 0,40, 4 -&gt; 9 s oko 0,60 prema 0,40 i 5 -&gt; 3 s oko 0,57 prema 0,37. Nekoliko je pogrešaka s velikom sigurnošću. Primjeri su 9 -&gt; 3 s oko 0,97 i 4 -&gt; 9 s oko 0,93. <span class="ref" data-k="n:03-feedforward__DrazenBaric_Vj03:11"></span></p>
+<p><b>Usporedba pouzdanosti.</b> Pouzdanost je <code>probs.max(axis=1)</code>. Kod zasebno usrednjuje po pogrešnim i po ispravnim predikcijama. <span class="ref" data-k="n:03-feedforward__DrazenBaric_Vj03:13"></span></p>
+<div class="tw"><table>
+<thead><tr><th>skupina</th><th>srednja pouzdanost</th></tr></thead>
+<tbody>
+<tr><td>pogrešno klasificirani</td><td>0,7096</td></tr>
+<tr><td>dobro klasificirani</td><td>0,9745</td></tr>
+</tbody>
+</table></div>
+<p><span class="ref" data-k="n:03-feedforward__DrazenBaric_Vj03:13"></span></p>
+<div class="callout"><b>Što naučiti.</b> Model je mnogo manje siguran u svoje pogreške: 0,71 prema 0,97. Maksimum softmaxa stoga je koristan signal za označavanje sumnjivih predikcija. No 0,71 je još uvijek prilično visoko. Stupčasti dijagrami pokazuju neke pogrešne predikcije iznad 0,9. Pouzdanost softmaxa zato nije jamstvo ispravnosti. Bilježnica daje samo ta dva broja, bez pisanog zaključka. Tumačenje ovdje je naše. <span class="ref" data-k="n:03-feedforward__DrazenBaric_Vj03:13"></span><span class="ref" data-k="n:03-feedforward__DrazenBaric_Vj03:11"></span> <span class="own-tag">vlastito objašnjenje</span></div>
+<div class="callout"><b>Pazi.</b> Gubitak "sparse" očekuje cjelobrojne oznake. Obični gubitak očekuje one-hot vektore. Zamjena jednog drugim uzrokuje klasičnu grešku u oblicima podataka. <span class="own-text">Oba računaju istu križnu entropiju \(-\sum y_i\log\hat y_i\). Razlikuje se samo kodiranje oznaka.</span><span class="own-tag">vlastito objašnjenje</span> <span class="ref" data-k="n:03-feedforward__DrazenBaric_Vj03:8"></span><span class="ref" data-k="n:03-feedforward__feedforward:33"></span></div>
+
+
+<h3>U praksi: Kerasova predikcija izračunana ručno</h3>
+<p>Bilježnica ručno računa predikciju mreže, korak po korak, kako je opisano u gornjim odjeljcima o slojevima i aktivacijama.</p>
+<p>Cilj je ručno izračunati predikcije mreže istrenirane u Kerasu, za cijeli skup za testiranje. Postupak dohvaća naučene težine i pomake, računa aktivacije vlastitim matričnim kodom i uspoređuje točnost s funkcijom <code>evaluate</code>. Obje vrijednosti trebaju se slagati do na male numeričke razlike. <span class="ref" data-k="n:04-nn-from-scratch__nn_from_scratch:64"></span><span class="ref" data-k="n:04-nn-from-scratch__DrazenBaric_Vj04:2"></span></p>
+<p>Model u Kerasu uči s He-normal jezgrama, N(0,1) pomacima, SGD-om uz \(\eta=1.0\), 15 epoha i veličinu mini-skupine 64. Zadnja epoha pokazuje točnost na skupu za treniranje 0,9837 i gubitak 0,0596. Pokazuje validacijsku točnost 0,9647 i validacijski gubitak 0,1212. Validacijska točnost doseže vrh od oko 0,966 oko epoha 9 do 11. Zatim blago pada. <code>evaluate</code> daje <b>96,47%</b>. <span class="ref" data-k="n:04-nn-from-scratch__DrazenBaric_Vj04:12"></span><span class="ref" data-k="n:04-nn-from-scratch__DrazenBaric_Vj04:13"></span><span class="ref" data-k="n:04-nn-from-scratch__DrazenBaric_Vj04:14"></span></p>
+<p>Ručni unaprijedni prolaz za svih 10000 testnih slika izvodi se odjednom. <span class="ref" data-k="n:04-nn-from-scratch__DrazenBaric_Vj04:15"></span></p>
+<pre><code>W1, b1, W2, b2 = model.get_weights()
+A = X_test.reshape(len(X_test), -1)
+A = sigmoid(A @ W1 + b1)
+A = sigmoid(A @ W2 + b2)
+manual_acc = np.mean(A.argmax(axis=1) == y_test)<span class="ref" data-k="n:04-nn-from-scratch__DrazenBaric_Vj04:15"></span></code></pre>
+<p>Rezultat: <b>96,47%</b> ručno, jednako kao <code>evaluate</code>. Apsolutna razlika je \(1.64\times10^{-8}\), a to je zaokruživanje u float32. <span class="ref" data-k="n:04-nn-from-scratch__DrazenBaric_Vj04:15"></span></p>
+<div class="callout"><b>Što naučiti.</b> Istrenirana Dense mreža je skup spremljenih matrica i vektora pomaka. Predikcija je \(\sigma(\sigma(XW_1+b_1)W_2+b_2)\). Treba paziti na transponiranu konvenciju u odnosu na klasu napisanu od nule. Keras sprema jezgre kao (ulazi, izlazi). Radi s mini-skupinama vektora redaka (<code>A @ W + b</code>). NumPy klasa sprema \(W\) kao (izlazi, ulazi). Radi s vektorima stupcima (<code>np.dot(w, a) + b</code>). <span class="ref" data-k="n:04-nn-from-scratch__DrazenBaric_Vj04:15"></span><span class="ref" data-k="n:04-nn-from-scratch__nn_from_scratch:29"></span></div>
+<div class="callout"><b>Pazi.</b> (1) Prva ćelija u obje bilježnice pada zbog binarne nekompatibilnosti NumPya 1.x i 2.x. Greška dolazi iz <code>cv2</code> dok se uvozi TensorFlow. To je problem okoline. Kasnije ćelije ipak su se izvele. (2) Referentno NumPy izvođenje (95,11%) nema postavljeno sjeme. He izvođenje (95,20%) koristi sjeme 7. Ta dva izvođenja zato nemaju usklađeno sjeme. Funkcija <code>fit</code> u riješenoj bilježnici prijavljuje samo točnost na skupu za testiranje. Male razlike od desetinke boda stoga su šum. <span class="ref" data-k="n:04-nn-from-scratch__DrazenBaric_Vj04:1"></span><span class="ref" data-k="n:03-feedforward__DrazenBaric_Vj03:1"></span><span class="ref" data-k="n:04-nn-from-scratch__DrazenBaric_Vj04:9"></span><span class="ref" data-k="n:04-nn-from-scratch__nn_from_scratch:52"></span><span class="ref" data-k="n:04-nn-from-scratch__nn_from_scratch:54"></span></div>
+
+
+<h3>Sažetak</h3>
+<ul>
+<li>Neuron: \(\varphi(w^T x + b)\). Sloj: \(\varphi(Wx + b)\). Mreža: sastav slojeva. <span class="ref" data-k="s:p02:42"></span></li>
+<li>Težine i pomak određuju izlaze pojedinih slojeva. <span class="ref" data-k="s:p02:42"></span></li>
+<li>Nelinearnost omogućuje mreži da predstavlja složenije funkcije. <span class="ref" data-k="s:p02:42"></span><span class="ref" data-k="s:p02:27"></span></li>
+<li>Izlazna aktivacija ovisi o vrsti zadatka. <span class="ref" data-k="s:p02:42"></span><span class="ref" data-k="s:p02:36"></span></li>
+<li>Sljedeće predavanje obrađuje kako se parametri mreže određuju učenjem. <span class="ref" data-k="s:p02:42"></span></li>
+</ul>
+</section>
+
+
+<section id="ch3" class="chapter">
+<h2>Gubitak i unazadna propagacija</h2>
+<p class="lede">Mreža uči ponavljanjem četiriju koraka. Prvo izračuna izlaz. Zatim pomoću gubitka izmjeri koliko je izlaz pogrešan. Potom izračuna koliko je svaki parametar pridonio toj pogrešci. Na kraju prilagodi parametre. Ovo poglavlje objašnjava gubitak. Objašnjava gradijent kao lokalni nagib. Objašnjava unazadnu propagaciju (<i>unazadna propagacija</i>) kao lančano pravilo primijenjeno sloj po sloj. Sadrži i potpuni riješeni primjer sa stvarnim brojevima. <span class="ref" data-k="s:p03:03"></span><span class="ref" data-k="s:p03:36"></span></p>
+
+<h3>Četiri koraka učenja</h3>
+<p>Treniranje mreže je petlja od četiri koraka. Prolaz unaprijed računa izlaz. Gubitak uspoređuje izlaz s ciljnom vrijednošću. Unazadna propagacija računa gradijente. Optimizator mijenja parametre. <span class="ref" data-k="s:p03:03"></span></p>
+<div class="callout"><b>Ključna ideja:</b> unazadna propagacija računa gradijente. Parametre ažurira optimizator. Slajd 02 među ishodima učenja navodi razdvajanje unazadne propagacije od optimizacije.<span class="ref" data-k="s:p03:03"></span><span class="ref" data-k="s:p03:02"></span></div>
+<p>Podsjetimo se što radi jedan sloj. Računa težinsku sumu \(z = Wx + b\). Zatim primjenjuje aktivaciju \(a = \varphi(z)\). Sljedeći sloj obrađuje \(a\). Zbog tog lanca gubitak na izlazu ovisi o težinama svih prethodnih slojeva. <span class="ref" data-k="s:p03:04"></span></p>
+
+<h3>Mjerenje pogreške: gubitak</h3>
+<p>Za ulaz \(x\) mreža daje predikciju \(\hat y\). Gubitak \(\ell(\text{prediction}, \text{target})\) je jedan broj. Opisuje koliko je predikcija udaljena od točnog odgovora \(y\). Mreža uči tako da težine pomiče prema manjem gubitku. <span class="ref" data-k="s:p03:05"></span></p>
+
+<h4>Primjer klasifikacije</h4>
+<p>Promotrimo pet izlaznih klasa. Prava klasa je 3. Mreža daje sljedeće izlaze:</p>
+<div class="tw"><table>
+<tr><th>Klasa</th><th>Izlaz</th><th>Napomena</th></tr>
+<tr><td>1</td><td>35 %</td><td>najveći izlaz</td></tr>
+<tr><td>2</td><td>10 %</td><td></td></tr>
+<tr><td>3</td><td>20 %</td><td>prava oznaka</td></tr>
+<tr><td>4</td><td>25 %</td><td></td></tr>
+<tr><td>5</td><td>10 %</td><td></td></tr>
+</table></div>
+<p>Najveći izlaz ima klasa 1. Prava oznaka je 3. Zato je to pogrešna klasifikacija. <span class="ref" data-k="s:p03:06"></span></p>
+
+<h4>Križna entropija</h4>
+<p>Križna entropija (<i>križna</i> ili <i>unakrsna entropija</i>) koristi samo vjerojatnost koju mreža dodjeljuje pravoj klasi:</p>
+<span class="eq">\[ \ell = -\ln(p_3) \]
+<span class="ref" data-k="s:p03:07"></span></span>
+<ul>
+<li>Ako mreža vjeruje pravoj klasi (\(p_3 = 0.80\)), gubitak je mali: \(\ell \approx 0.223\). <span class="ref" data-k="s:p03:07"></span></li>
+<li>Ako joj vjeruje malo (\(p_3 = 0.20\)), gubitak je velik: \(\ell \approx 1.609\). <span class="ref" data-k="s:p03:07"></span></li>
+</ul>
+<p>Formula koristi vrijednost za pravu klasu, a ne samo vrijednost za klasu koju je mreža odabrala. <span class="ref" data-k="s:p03:07"></span></p>
+
+<h4>Točnost naspram gubitka</h4>
+<p>Dvije pogrešne klasifikacije ne daju isti gubitak. Za \(p(\text{true}) = 0.30\) gubitak iznosi oko 1,204. Za \(p(\text{true}) = 0.10\) gubitak iznosi oko 2,303. Obje su pogreške za točnost. Gubitak, međutim, razlikuje koliko je mreža bila sigurna u pogrešan odgovor. <span class="ref" data-k="s:p03:09"></span></p>
+
+<h4>Gubitak na više primjera</h4>
+<p>Treniranje podešava parametre pomoću gubitka na više primjera, a ne na jednom uzorku. Gubici po uzorku su \(\ell_1 = 0.2\), \(\ell_2 = 0.5\) i \(\ell_3 = 0.8\). Srednja vrijednost je \((0.2 + 0.5 + 0.8)/3 = 0.5\). <span class="ref" data-k="s:p03:08"></span></p>
+
+<h3>Zašto su nam potrebni gradijenti</h3>
+<p>Bez informacije o smjeru parametre bismo mogli mijenjati samo nasumično i provjeravati rezultat. To traži mnogo pokušaja i ne govori nam kako promjena utječe na gubitak. Gradijentom računamo lokalnu osjetljivost gubitka. Dobivamo smjer korisne promjene. Veličinu koraka određuje optimizator. <span class="ref" data-k="s:p03:10"></span></p>
+
+<h3>Derivacija kao nagib i korak gradijentnog spusta</h3>
+<p>Za krivulju gubitka \(L(w)\) nagib tangente opisuje kako se gubitak lokalno mijenja kad se promijeni težina. Predznak nagiba daje smjer. Njegova veličina daje strminu. U primjeru sa slajda minimum je u \(w = 2\). U \(w = 0\), lijevo od minimuma, povećanje težine vodi prema manjem gubitku. <span class="ref" data-k="s:p03:11"></span></p>
+<p>Derivacija \(L'(w)\) je lokalna brzina promjene. Za malu promjenu težine \(\Delta w\) gubitak se promijeni približno za:</p>
+<span class="eq">\[ \Delta L \approx L'(w)\,\Delta w. \]
+<span class="ref" data-k="s:p03:12"></span></span>
+<p>To nije aproksimacija cijele funkcije. To je lokalna linearna aproksimacija gubitka. <span class="ref" data-k="s:p03:12"></span></p>
+<p>Korak gradijentnog spusta je</p>
+<span class="eq">\[ w_{\text{new}} = w - \eta\, L'(w), \]
+<span class="ref" data-k="s:p03:13"></span></span>
+<p>Ovdje je \(w\) trenutni parametar. \(L'(w)\) pokazuje prema lokalnom rastu gubitka. \(\eta\) je stopa učenja. Ona skalira gradijent. Oduzimanje gradijenta pomiče parametar prema manjem gubitku, ako je korak dovoljno malen. <span class="ref" data-k="s:p03:13"></span></p>
+
+<h4>Brojčani primjer: \(L(w) = (w-2)^2\)</h4>
+<p>U \(w = 0\) je \(L = 4.00\) i \(L'(w) = -4.00\). Uz \(\eta = 0.1\) korak daje \(w' = w - 0.1\,L'(w) = 0.4\). Novi gubitak je 2,56. Procjena pomoću tangente dala je 2,40. Pravi novi gubitak je 2,56. Razlika je cijena linearne aproksimacije. <span class="ref" data-k="s:p03:14"></span></p>
+
+<h4>Mnogo parametara: parcijalne derivacije</h4>
+<p>Mreža ima mnogo težina i pomaka. \(\partial L/\partial w\) je lokalna promjena gubitka kad se mijenja samo \(w\). Svi ostali parametri ostaju fiksni. \(\partial L/\partial b\) je ista veličina za pomak \(b\). Simbol \(\partial\) označava parcijalnu derivaciju. Sve parcijalne derivacije po parametrima zajedno čine gradijent gubitka. <span class="ref" data-k="s:p03:15"></span></p>
+
+<h3>Lančano pravilo na jednom neuronu</h3>
+<p>Postavka: ulaz \(x = 2\), težina \(w = 0.5\) i pomak \(b = 0\). Predikcija je \(\hat y = 1\). Cilj je \(y = 2\). Gubitak je \(L = \tfrac12 (1 - 2)^2 = 0.5\). Pitanje je kako promijeniti \(w\) i \(b\) da se predikcija približi vrijednosti 2. <span class="ref" data-k="s:p03:16"></span></p>
+<p>Težina utječe na predikciju. Predikcija utječe na gubitak. Stoga vrijedi:</p>
+<span class="eq">\[ \frac{\partial L}{\partial w} = \frac{\partial L}{\partial \hat y}\cdot\frac{\partial \hat y}{\partial w}. \]
+<span class="ref" data-k="s:p03:17"></span></span>
+<p>Prvi faktor pokazuje kako se gubitak mijenja kad se promijeni predikcija. Drugi faktor pokazuje kako se predikcija mijenja kad se promijeni \(w\). Faktore množimo jer promjena prolazi kroz oba koraka. <span class="ref" data-k="s:p03:17"></span></p>
+<p>Za naš neuron gubitak na izlaz reagira s \(-1\). Izlaz na težinu reagira s 2, a na pomak s 1:</p>
+<span class="eq">\[ \frac{\partial L}{\partial w} = (-1)\cdot 2 = -2, \qquad \frac{\partial L}{\partial b} = (-1)\cdot 1 = -1. \]
+<span class="ref" data-k="s:p03:18"></span></span>
+<p>Negativan gradijent znači da povećanje tog parametra lokalno smanjuje gubitak. <span class="ref" data-k="s:p03:18"></span></p>
+<p>Ažuriranje uz \(\eta = 0.1\). \(w\) prelazi s 0,5 na 0,7. \(b\) prelazi s 0 na 0,1. Zato \(\hat y\) prelazi s 1 na 1,5. Gubitak pada s 0,500 na 0,125. Ažuriranje je ovdje smanjilo gubitak. To, međutim, nije zajamčeno za svaki korak. <span class="ref" data-k="s:p03:19"></span></p>
+<div class="callout"><b>Pazi:</b> korak gradijentnog spusta smanjuje gubitak ako je dovoljno mali da lokalna linearna aproksimacija vrijedi. Slajdovi navode da smanjenje nije zajamčeno za svaki korak. <span class="ref" data-k="s:p03:19"></span><span class="ref" data-k="s:p03:13"></span></div>
+
+<h3>Riješeni primjer unazadne propagacije: mala mreža</h3>
+<p>Mreža ima ulaze \(x_1, x_2\). Ima dva skrivena neurona, A i B (tanh). Ima dva izlazna neurona, C i D (identitet). Koristi kvadratni gubitak. Prolaz unaprijed šalje izlaze od ulaza prema izlazu. Prolaz unatrag šalje gradijente u suprotnom smjeru, kroz iste težine. Težina je parametar veze. Ona ne putuje kroz mrežu. <span class="ref" data-k="s:p03:20"></span><span class="ref" data-k="s:p03:22"></span><span class="ref" data-k="s:p03:23"></span><span class="ref" data-k="s:p03:24"></span></p>
+
+<h4>Korak 1: prolaz unaprijed</h4>
+<p>Uz \(x_1 = 1\) i \(x_2 = 0.5\) neuron A prima:</p>
+<span class="eq">\[ z_A = 0.6\cdot 1 - 0.2\cdot 0.5 + 0.1 = 0.6,\qquad a_A = \tanh(0.6) \approx 0.537. \]
+<span class="ref" data-k="s:p03:21"></span></span>
+<p>Ovdje je \(z\) suma prije aktivacije. \(a\) je izlazna vrijednost koju neuron šalje sljedećem sloju. <span class="ref" data-k="s:p03:21"></span></p>
+<p>Cijeli prolaz unaprijed daje \(A = 0,537\), \(B = 0,000\), \(C = 0,476\), \(D = -0,069\). <span class="ref" data-k="s:p03:22"></span></p>
+
+<h4>Korak 2: gubitak</h4>
+<p>Cilj je \((1, 0)\). Gubitak je \(L = \tfrac12[(C-1)^2 + D^2] \approx 0.140\). Neuron A može utjecati na gubitak i preko C i preko D. To daje dva računska puta. <span class="ref" data-k="s:p03:23"></span></p>
+
+<h4>Korak 3: delte izlaza</h4>
+<p>Delta je \(\delta = \partial L/\partial z\). To je derivacija gubitka po vrijednosti prije aktivacije. Uz kvadratni gubitak i identitet kao izlaznu aktivaciju vrijedi \(\delta = \text{output} - \text{target}\). <span class="ref" data-k="s:p03:24"></span></p>
+<ul>
+<li>\(\delta_C = C - 1 \approx -0.524\): predikcija je ispod cilja 1. <span class="ref" data-k="s:p03:24"></span></li>
+<li>\(\delta_D = D - 0 \approx -0.069\): predikcija je malo ispod cilja 0. <span class="ref" data-k="s:p03:24"></span></li>
+</ul>
+
+<h4>Korak 4: gradijent težine na jednoj vezi</h4>
+<p>Za vezu od A do C težina je \(w_{AC} = 0.7\):</p>
+<span class="eq">\[ \frac{\partial L}{\partial w_{AC}} = a_A\,\delta_C \approx 0.537\cdot(-0.524) \approx -0.281. \]
+<span class="ref" data-k="s:p03:25"></span></span>
+<p>Ista težina, 0,7, koristi se u oba smjera. U smjeru unaprijed množi \(a_A\). U smjeru unatrag množi \(\delta_C\). <span class="ref" data-k="s:p03:20"></span></p>
+
+<h4>Korak 5: delta skrivenog neurona</h4>
+<p>Neuron A hrani oba izlaza. Težine su \(w_{AC} = 0.7\) i \(w_{AD} = -0.5\). Zato neuron A prima dva doprinosa:</p>
+<ul>
+<li>preko C: \(0.7\cdot(-0.524) \approx -0.367\) <span class="ref" data-k="s:p03:26"></span></li>
+<li>preko D: \((-0.5)\cdot(-0.069) \approx +0.034\) <span class="ref" data-k="s:p03:26"></span></li>
+</ul>
+<p>Doprinosi se zbrajaju jer je A povezan s oba izlaza: \(-0.367 + 0.034 \approx -0.333\). Taj zbroj je gradijent po izlazu \(a_A\). <span class="ref" data-k="s:p03:26"></span><span class="ref" data-k="s:p03:27"></span></p>
+<p>Zatim se gradijent množi derivacijom aktivacije: \(\delta_A = (-0.333)\,\varphi'(z_A)\). Dakle, \(\partial L/\partial a_A\) je osjetljivost na izlaz neurona. Nasuprot tome, \(\delta_A = \partial L/\partial z_A\) uključuje i derivaciju aktivacije. Brojčano, \(\delta_A \approx -0.237\). Istim pravilom s vezama B-C (\(-0.4\)) i B-D (\(0.6\)) dobivamo \(\delta_B \approx +0.169\). <span class="ref" data-k="s:p03:28"></span><span class="ref" data-k="s:p03:27"></span></p>
+<p><span class="own-tag">vlastito objašnjenje</span> Za tanh vrijedi \(\varphi'(z) = 1 - \tanh^2(z)\). Za \(z_A = 0.6\) to iznosi oko 0,712. Zatim \(-0.333\cdot 0.712 \approx -0.237\), što se slaže sa slajdom.</p>
+
+<h4>Korak 6: gradijenti ulaznih težina</h4>
+<ul>
+<li>\(x_1 \to A\): \(\delta_A\, x_1 = -0.237\cdot 1 \approx -0.237\) <span class="ref" data-k="s:p03:29"></span></li>
+<li>\(x_2 \to A\): \(\delta_A\, x_2 = -0.237\cdot 0.5 \approx -0.118\) <span class="ref" data-k="s:p03:29"></span></li>
+</ul>
+<div class="callout"><b>Pravilo:</b> gradijent težine jednak je delti neurona koji prima vezu, pomnoženoj vrijednošću ulaza te veze. <span class="ref" data-k="s:p03:29"></span></div>
+
+<h3>Pravilo za cijeli sloj</h3>
+<p>Svaki skriveni neuron radi iste tri stvari. (1) Prikuplja gradijente sa svih svojih izlaznih putova. (2) Zbraja te doprinose nakon množenja težinama. (3) Primjenjuje lokalnu derivaciju aktivacije. Biblioteke ove korake računaju odjednom nad matricama. Pravilo po neuronu ipak ostaje isto. <span class="ref" data-k="s:p03:30"></span></p>
+
+<h3>Redoslijed unazadne propagacije</h3>
+<ol>
+<li>Provedi prolaz unaprijed: \(z\) i \(a\) svih slojeva. <span class="ref" data-k="s:p03:32"></span></li>
+<li>Izračunaj gubitak \(L\). <span class="ref" data-k="s:p03:32"></span></li>
+<li>Izračunaj delte izlaza \(\delta_C, \delta_D\). <span class="ref" data-k="s:p03:32"></span></li>
+<li>Izračunaj delte skrivenog sloja \(\delta_A, \delta_B\). <span class="ref" data-k="s:p03:32"></span></li>
+</ol>
+<p>Gradijente težina i pomaka računamo tek nakon delti. Informacija o gradijentu teče suprotno od računanja izlaza. Težine se mijenjaju tek poslije, kad optimizator odredi veličinu koraka. <span class="ref" data-k="s:p03:32"></span><span class="ref" data-k="s:p03:31"></span></p>
+
+<h3>Automatska diferencijacija</h3>
+<p>Biblioteke to automatiziraju. Matematički, to je lančano pravilo. Koristi lokalne derivacije operacija i zbraja doprinose svih putova. U praksi ima tri dijela. To je računski graf operacija. Automatski provodi prolaz unatrag. Daje gradijente za sve parametre. Autograd automatizira deriviranje. Ne odlučuje o pravilu optimizacije. <span class="ref" data-k="s:p03:33"></span></p>
+
+<h3>Početna delta ovisi o gubitku</h3>
+<p>Naš primjer koristio je kvadratni gubitak. Za klasifikaciju je uobičajena kombinacija softmax s križnom entropijom. <span class="ref" data-k="s:p03:34"></span></p>
+<div class="tw"><table>
+<tr><th>Kombinacija</th><th>Delta izlaza</th></tr>
+<tr><td>Kvadratni gubitak + identitet</td><td>\(\delta = \hat y - y\)</td></tr>
+<tr><td>Softmax + križna entropija</td><td>\(\delta_k = p_k - y_k\)</td></tr>
+</table></div>
+<span class="ref" data-k="s:p03:34"></span>
+<p>Postupak unatrag kroz skrivene slojeve ostaje isti. Mijenja se samo početna delta. <span class="ref" data-k="s:p03:34"></span></p>
+
+<h3>Nakon gradijenata: optimizator</h3>
+<p>Ažuriranje parametara je \(\theta' = \theta - \eta\,\nabla_\theta L\). Unazadna propagacija računa osjetljivost gubitka na parametre. Optimizator određuje korak. Stopa učenja i optimizatori detaljnije se obrađuju u jednom od sljedećih poglavlja. <span class="ref" data-k="s:p03:35"></span></p>
+
+<h3>U praksi: unazadna propagacija u NumPyju</h3>
+<p>Bilježnica pretvara pravilo o ulančavanju iz prethodnih odjeljaka u radni kod.</p>
+
+<h4>Što se gradi</h4>
+<p>Bilježnica implementira potpuno povezanu mrežu u običnom NumPyju za MNIST. Kod je prilagodba knjige Michaela Nielsena <i>Neural Networks and Deep Learning</i>. Ista se arhitektura zatim pojavljuje u Kerasu. <span class="ref" data-k="n:04-nn-from-scratch__nn_from_scratch:0"></span><span class="ref" data-k="n:04-nn-from-scratch__nn_from_scratch:30"></span> Paket <code>jdc</code> daje čarobnu naredbu ćelije <code>%%add_to Network</code>. Ona omogućuje da se klasa definira kroz više ćelija. <span class="ref" data-k="n:04-nn-from-scratch__nn_from_scratch:2"></span><span class="ref" data-k="n:04-nn-from-scratch__nn_from_scratch:23"></span></p>
+
+<h4>Građevni blokovi predloška</h4>
+<p><b>Sigmoida</b> i njezina derivacija. \(\sigma(z)=\frac{1}{1+e^{-z}}\). Pravilom o ulančavanju dobiva se \(\sigma'(z)=\sigma(z)(1-\sigma(z))\). <span class="ref" data-k="n:04-nn-from-scratch__nn_from_scratch:6"></span><span class="ref" data-k="n:04-nn-from-scratch__nn_from_scratch:12"></span> Provjera: <code>sigmoid(np.array([1.25, 10, -5]))</code> vraća <code>[0.77729986, 0.9999546, 0.00669285]</code>. <span class="ref" data-k="n:04-nn-from-scratch__nn_from_scratch:9"></span></p>
+<p><b>Cijena s križnom entropijom.</b> Gubitak je \(L=-\sum_i\big(y_i\log\hat y_i+(1-y_i)\log(1-\hat y_i)\big)\). Implementiran je u <code>CrossEntropyCost.fn</code>. Zbog numeričke stabilnosti koristi <code>np.nan_to_num</code>. To pretvara NaN u 0, a beskonačnost u najveći float. Pogreška izlaznog sloja je jednostavno <code>delta = a - y</code>. <span class="ref" data-k="n:04-nn-from-scratch__nn_from_scratch:13"></span><span class="ref" data-k="n:04-nn-from-scratch__nn_from_scratch:14"></span><span class="ref" data-k="n:04-nn-from-scratch__nn_from_scratch:15"></span></p>
+<p>Primjer izračuna. Za cilj \(y=(0,0,1)\) izlaz \(a=(0.25,0.25,0.9)\) košta <b>0,6807</b>. Manje siguran izlaz \(a=(0.25,0.25,0.5)\) košta <b>1,2685</b>. Manja sigurnost u točnu klasu znači veći gubitak. <span class="ref" data-k="n:04-nn-from-scratch__nn_from_scratch:17"></span><span class="ref" data-k="n:04-nn-from-scratch__nn_from_scratch:18"></span></p>
+<p><b>Inicijalizacija.</b> Pomaci se izvlače iz \(\mathcal N(0,1)\). Težine se izvlače iz \(\mathcal N(0,\tfrac{2}{n_{in}})\), to je <i>He normal</i> inicijalizacija. Ovdje je \(n_{in}\) broj ulaznih veza neurona. <span class="ref" data-k="n:04-nn-from-scratch__nn_from_scratch:22"></span></p>
+<pre><code>self.biases  = [np.random.randn(y, 1) for y in self.sizes[1:]]
+self.weights = [np.random.randn(y, x)*(np.sqrt(2/x))
+                for x, y in zip(self.sizes[:-1], self.sizes[1:])]<span class="ref" data-k="n:04-nn-from-scratch__nn_from_scratch:23"></span></code></pre>
+<p>Za <code>Network([4,3,2])</code> matrice težina imaju oblike \(3\times4\) i \(2\times3\). Pomaci su vektori stupci duljina 3 i 2. Bilježnica ispisuje nasumične vrijednosti. <span class="ref" data-k="n:04-nn-from-scratch__nn_from_scratch:25"></span><span class="ref" data-k="n:04-nn-from-scratch__nn_from_scratch:26"></span><span class="ref" data-k="n:04-nn-from-scratch__nn_from_scratch:27"></span></p>
+<p><b>Unaprijedni prolaz.</b> Radi jednostavnosti svi slojevi koriste sigmoidu: \(a^{(l)}=\sigma(W^{(l)}a^{(l-1)}+b^{(l)})\). <span class="ref" data-k="n:04-nn-from-scratch__nn_from_scratch:28"></span><span class="ref" data-k="n:04-nn-from-scratch__nn_from_scratch:29"></span> Predikcija je <code>argmax</code> od 10 izlaza. Oznake su one-hot, pa je prava znamenka <code>np.argmax(y)</code>. Metoda <code>evaluate</code> broji točne predikcije. <span class="ref" data-k="n:04-nn-from-scratch__nn_from_scratch:30"></span><span class="ref" data-k="n:04-nn-from-scratch__nn_from_scratch:31"></span></p>
+<p><b>SGD s mini-skupinama.</b> Gubitak \(L\) mjeri pogrešku na jednom primjeru. Cijena \(J\) je prosječni gubitak po podacima. <span class="ref" data-k="n:04-nn-from-scratch__nn_from_scratch:36"></span> Gradijentni spust mijenja sve parametre \(\boldsymbol\theta\): <span class="ref" data-k="n:04-nn-from-scratch__nn_from_scratch:37"></span></p>
+<span class="eq">\[ \boldsymbol{\theta}^{(k+1)}=\boldsymbol{\theta}^{(k)}-\eta\,\nabla_\theta J\big(\boldsymbol{\theta}^{(k)};\mathcal D_{train}\big). \]</span>
+<p><span class="ref" data-k="n:04-nn-from-scratch__nn_from_scratch:37"></span> Stohastička verzija zamjenjuje potpuni gradijent procjenom. Procjena koristi mini-skupinu od \(m\) primjera: \(\hat{\boldsymbol g}=\frac1m\nabla_\theta\sum_{i=1}^m L(\hat y_i,y_i)\). <span class="ref" data-k="n:04-nn-from-scratch__nn_from_scratch:38"></span> U kodu <code>SGD_update</code> zbraja gradijente pojedinih primjera iz funkcije <code>backprop</code>. Oduzima <code>(eta / len(mini_batch)) * nabla</code>. Metoda <code>fit</code> u svakoj epohi miješa podatke. Dijeli ih u mini-skupine i na svakoj poziva <code>SGD_update</code>. <span class="ref" data-k="n:04-nn-from-scratch__nn_from_scratch:34"></span><span class="ref" data-k="n:04-nn-from-scratch__nn_from_scratch:39"></span></p>
+<p><b>Unazadna propagacija.</b> Računa gradijent za svaki primjer. Temelji se na pravilu o ulančavanju. <span class="ref" data-k="n:04-nn-from-scratch__nn_from_scratch:40"></span> Kod prvo izvodi unaprijedni prolaz. Taj prolaz pohranjuje sve ponderirane zbrojeve <code>zs</code> i sve aktivacije. Zatim izvodi unazadni prolaz od zadnjeg sloja prema prvom. <span class="ref" data-k="n:04-nn-from-scratch__nn_from_scratch:42"></span></p>
+<pre><code>delta = cost.delta(zs[-1], activations[-1], y) * sigmoid_derivacija(zs[-1])
+nabla_b[-1] = delta
+nabla_w[-1] = np.dot(delta, activations[-2].transpose())
+for l in range(2, self.num_layers):
+    sp = sigmoid_derivacija(zs[-l])
+    delta = np.dot(self.weights[-l+1].transpose(), delta) * sp
+    nabla_b[-l] = delta
+    nabla_w[-l] = np.dot(delta, activations[-l-1].transpose())<span class="ref" data-k="n:04-nn-from-scratch__nn_from_scratch:42"></span></code></pre>
+<p>Riječima, pogreška \(\delta\) jednog sloja je \(\delta\) sljedećeg sloja, poslana unatrag kroz transponirane težine. Množi se element po element s \(\sigma'(z)\). Gradijent pomaka jednak je \(\delta\). Gradijent težina jednak je \(\delta\) puta aktivacija prethodnog sloja. <span class="ref" data-k="n:04-nn-from-scratch__nn_from_scratch:42"></span></p>
+<div class="callout"><b>Ključna ideja.</b> Unazadna propagacija je pravilo o ulančavanju primijenjeno sloj po sloj, od izlaza unatrag. Ponovno koristi vrijednosti spremljene u unaprijednom prolazu. <span class="ref" data-k="n:04-nn-from-scratch__nn_from_scratch:40"></span><span class="ref" data-k="n:04-nn-from-scratch__nn_from_scratch:42"></span></div>
+
+<h4>Usporedba: NumPy i Keras</h4>
+<p>Priprema podataka skalira piksele na [0, 1]. Svaka slika preoblikuje se u vektor stupac \(784\times1\). Svaka oznaka postaje one-hot vektor \(10\times1\). <span class="ref" data-k="n:04-nn-from-scratch__nn_from_scratch:44"></span><span class="ref" data-k="n:04-nn-from-scratch__nn_from_scratch:48"></span><span class="ref" data-k="n:04-nn-from-scratch__nn_from_scratch:50"></span> Mreža je <code>Network([784, 30, 10])</code>. Uči 15 epoha s veličinom mini-skupine 64 i stopom učenja \(\eta=1.0\). <span class="ref" data-k="n:04-nn-from-scratch__nn_from_scratch:52"></span><span class="ref" data-k="n:04-nn-from-scratch__nn_from_scratch:53"></span></p>
+<p>Točnost NumPy mreže na skupu za testiranje raste od 90,34% u epohi 1. U epohi 5 dosegne 93,40%, a u epohi 10 94,56%. U epohi 15 dosegne <b>95,11%</b>. Točnost na skupu za treniranje raste s 89,97% na 95,83%. Učenje je trajalo 129 s, to jest 8,6 s po epohi. Krivulje za treniranje i testiranje ostaju blizu, pa se ne vidi prenaučenost. <span class="ref" data-k="n:04-nn-from-scratch__nn_from_scratch:54"></span></p>
+<p>Isti model u Kerasu koristi <code>Flatten</code>, <code>Dense(30, sigmoid)</code> i <code>Dense(10, sigmoid)</code>. Oba sloja koriste He-normal jezgre i N(0,1) pomake, sa sjemenom 7. Koristi <code>categorical_crossentropy</code>, <code>SGD(learning_rate=1.0)</code>, veličinu mini-skupine 64 i 15 epoha. <span class="ref" data-k="n:04-nn-from-scratch__nn_from_scratch:56"></span><span class="ref" data-k="n:04-nn-from-scratch__nn_from_scratch:57"></span><span class="ref" data-k="n:04-nn-from-scratch__nn_from_scratch:58"></span> U epohi 15 točnost na skupu za treniranje je 98,14% (gubitak 0,0621). Točnost na validacijskom skupu je 96,59% (gubitak 0,1172). Učenje je trajalo 46 s, to jest 3,1 s po epohi. <code>evaluate</code> daje <b>96,59%</b>. <span class="ref" data-k="n:04-nn-from-scratch__nn_from_scratch:59"></span><span class="ref" data-k="n:04-nn-from-scratch__nn_from_scratch:60"></span><span class="ref" data-k="n:04-nn-from-scratch__nn_from_scratch:61"></span></p>
+<div class="tw"><table>
+<thead><tr><th></th><th>NumPy od nule</th><th>Keras</th></tr></thead>
+<tbody>
+<tr><td>konačna točnost na skupu za testiranje</td><td>95,11%</td><td>96,59%</td></tr>
+<tr><td>konačna točnost na skupu za treniranje</td><td>95,83%</td><td>98,14%</td></tr>
+<tr><td>vrijeme po epohi</td><td>8,6 s</td><td>3,1 s</td></tr>
+</tbody>
+</table></div>
+<p><span class="ref" data-k="n:04-nn-from-scratch__nn_from_scratch:54"></span><span class="ref" data-k="n:04-nn-from-scratch__nn_from_scratch:59"></span><span class="ref" data-k="n:04-nn-from-scratch__nn_from_scratch:60"></span><span class="ref" data-k="n:04-nn-from-scratch__nn_from_scratch:61"></span></p>
+<p>U Kerasovu zapisu validacijski gubitak je najmanji oko epohe 9, na 0,1142. Zatim fluktuira i u epohi 12 dosegne 0,1313. Gubitak na skupu za treniranje i dalje pada. To je blagi znak prenaučenosti. <span class="ref" data-k="n:04-nn-from-scratch__nn_from_scratch:59"></span></p>
+<p>Bilježnica ne objašnjava zašto je Keras brži i točniji. Razlika u brzini vjerojatno potječe od vektoriziranog računanja po mini-skupini, za razliku od Pythonove petlje po primjerima u metodi <code>SGD_update</code>. <span class="own-tag">vlastito objašnjenje</span></p>
+<p>Predložak ima dva dijela koda koja bi se mogla poboljšati. Metoda <code>fit</code> za računanje točnosti na skupu za treniranje koristi globalnu varijablu <code>train_data</code> umjesto svog argumenta <code>training_data</code>. Osim toga, nakon svake epohe evaluira na cijelom skupu za treniranje. <span class="ref" data-k="n:04-nn-from-scratch__nn_from_scratch:34"></span></p>
+<p>Za usporedbu veličina, ova mreža ima \(784\cdot30+30=23{,}550\) parametara u prvom sloju i \(30\cdot10+10=310\) u drugom. Ukupno ih je 23.860. <span class="own-tag">vlastito objašnjenje</span></p>
+
+
+<h3>Sažetak</h3>
+<ul>
+<li>Gubitak mjeri odstupanje predikcije od cilja. <span class="ref" data-k="s:p03:36"></span></li>
+<li>Gradijent opisuje lokalnu osjetljivost gubitka. <span class="ref" data-k="s:p03:36"></span></li>
+<li>Lančano pravilo prenosi gradijente kroz slojeve. <span class="ref" data-k="s:p03:36"></span></li>
+<li>Optimizator mijenja težine na temelju gradijenata. <span class="ref" data-k="s:p03:36"></span></li>
+</ul>
+<p>Unazadna propagacija učinkovito računa gradijente za sve slojeve. <span class="ref" data-k="s:p03:36"></span></p>
+</section>
+
+
+<section id="ch4" class="chapter">
+<h2>Optimizacija i regularizacija</h2>
+<p class="lede">Unazadna propagacija daje gradijent gubitka. <i>Optimizator</i> odlučuje što će s njim napraviti. Ovo poglavlje obuhvaća tri teme. Prva je koliko velik korak napraviti (stopa učenja i rasporedi). Druga je koji primjeri ulaze u korak (skupina, SGD, mini-skupina). Treća je kako iskoristiti povijest gradijenata (momentum, Nesterov, prilagodljive metode). Obrađuje i dva postupka izvan optimizacije: dropout i normalizaciju po skupini. <span class="ref" data-k="s:p04:02"></span><span class="ref" data-k="s:p04:04"></span><span class="ref" data-k="s:p04:44"></span><span class="ref" data-k="s:p04:45"></span></p>
+
+<h3>Od gradijenta do ažuriranja parametara</h3>
+<p>Gradijent gubitka opisuje kako se gubitak lokalno mijenja s obzirom na parametre. Optimizator pomoću gradijenta ažurira parametre. Učenje je niz ažuriranja težina i pomaka. Veličina koraka utječe na brzinu i na stabilnost. Preveliki koraci uzrokuju oscilacije ili divergenciju. Premali koraci usporavaju konvergenciju. <span class="ref" data-k="s:p04:02"></span></p>
+<p>Tijek je ovakav: predikcija (unaprijedni prolaz), gubitak \(L(\theta)\), gradijent \(g=\nabla L\) i promjena težina koju određuje optimizator. Gradijent daje samo lokalnu informaciju. Još nam treba pravilo ažuriranja. <span class="ref" data-k="s:p04:04"></span></p>
+<p>Gubitak ovisi o parametrima. Slajdovi to ilustriraju s jednom težinom i \(L(w)=2(w-2)^2\). To je matematička ilustracija, a ne mjerenje. Za \(w_0=0\) gubitak iznosi 8. Za \(w_1=0,8\) iznosi 2,88. U minimumu \(w^*=2\) iznosi 0. <span class="ref" data-k="s:p04:03"></span></p>
+
+<h3>Stopa učenja</h3>
+<p>Vrlo maleni koraci često traže mnogo iteracija. Preveliki koraci mogu preskočiti područje niskog gubitka. <i>Stopa učenja</i> \(\eta\) određuje duljinu koraka. Ona skalira korak u smjeru suprotnom od gradijenta. Ne određuje smjer koraka. <span class="ref" data-k="s:p04:05"></span></p>
+<span class="eq">\[ w_{t+1} = w_t - \eta \cdot g_t \]</span>
+<p>Ovdje je \(w_t\) trenutna težina. \(g_t\) je derivacija gubitka po njoj. \(\eta>0\) je stopa učenja. Gradijent oduzimamo jer pokazuje smjer lokalnog rasta gubitka. <span class="ref" data-k="s:p04:06"></span></p>
+<h4>Riješeni primjer: jedan gradijentni korak</h4>
+<p>Zadano je \(L(w)=2(w-2)^2\), \(w_0=0\) i \(\eta=0,10\). Derivacija je \(L'(w)=4(w-2)\). Dakle \(g_0=L'(0)=-8\). Zatim \(w_1 = 0 - 0.10\cdot(-8)=0.8\). Provjera: \(L(0)=8\) i \(L(0.8)=2.88\). Gubitak se smanjio. Negativan gradijent daje pozitivan pomak težine. <span class="ref" data-k="s:p04:07"></span></p>
+<p>Uz stalan \(\eta\) duljina koraka se ipak mijenja. Razlog je to što se mijenja gradijent. Na strmim dijelovima apsolutni gradijent je velik. Na blažim dijelovima isti \(\eta\) daje manji pomak. U blizini minimuma iterat može prestrijeliti i oscilirati. <span class="ref" data-k="s:p04:08"></span></p>
+<h4>Tri režima na istoj funkciji</h4>
+<p>Na istoj funkciji i istom početku (\(w_0=0\)) tri stope učenja daju tri ishoda. \(\eta=0,10\) (mali korak) brzo pada i smiruje se blizu nule. \(\eta=0,35\) (oscilacije) naglo pada, a zatim ostaje ravan blizu dna. \(\eta=0,60\) (prevelik) uzrokuje da gubitak neograničeno raste. Oscilacije mogu utihnuti i ipak dovesti do minimuma. Divergencija znači da udaljenost od minimuma raste. <span class="ref" data-k="s:p04:10"></span><span class="ref" data-k="s:p04:09"></span></p>
+<div class="callout"><p><b>Pazi.</b> Tri pokretanja razlikuju se samo u stopi učenja. Ponašanje je ipak kvalitativno različito. <span class="ref" data-k="s:p04:10"></span></p></div>
+
+<h3>Rasporedi stope učenja</h3>
+<p>Korak koji odgovara početku učenja ne mora odgovarati kraju. Na početku želimo veće pomake. Kasnije želimo finije prilagodbe. Zato je korisno mijenjati \(\eta\) tijekom učenja. Raspored je sam po sebi zaseban hiperparametar. Jedna je zamisao krenuti s velikom vrijednošću, a zatim je smanjivati. <span class="ref" data-k="s:p04:11"></span></p>
+<p>Eksponencijalno opadanje nakon svakog koraka zadržava samo dio prethodne stope: <span class="ref" data-k="s:p04:12"></span></p>
+<span class="eq">\[ \eta_t = \eta_0 \cdot q^t \]</span>
+<p>Ovdje je \(\eta_0\) početna stopa. \(0<q<1\) je faktor opadanja. \(t\) je broj ažuriranja. Primjerice, \(q=0,8\) znači da je nova stopa 80 % prethodne. <span class="ref" data-k="s:p04:12"></span></p>
+<p>U primjeru s 12 koraka na \(L(w)=2(w-2)^2\) i \(w_0=0\) stalan \(\eta=0,45\) više oscilira. Opadajuća stopa \(\eta_t=0,45\cdot 0,8^t\) brže se stabilizira blizu \(w=2\). Također brže snižava gubitak. Slajdovi naglašavaju dvije stvari. Prvo, veća početna stopa odabrana je da bi se oscilacije vidjele. Drugo, to ne dokazuje opću prednost opadanja. <span class="ref" data-k="s:p04:13"></span></p>
+<p>U praksi \(\eta\) ne mora padati nakon svakog koraka. Prikazane su tri sheme. Prva je eksponencijalna (glatko opadanje). Druga je stepenasta (nekoliko razina, svaka niža od prethodne). Treća je reakcija na stagnaciju (stalna sve dok se validacijska metrika ne prestane poboljšavati, a zatim nagli pad). Raspored je pravilo kada i za koliko mijenjati globalnu stopu učenja. <span class="ref" data-k="s:p04:14"></span></p>
+
+<h3>Gradijentni spust po cijelom skupu, stohastički i po mini-skupinama</h3>
+<p>Gradijent ovisi o primjerima na kojima se računa. Različite težine mogu dobiti velike ili male gradijente. Odatle dolaze dva pitanja. Prvo je koji primjeri sudjeluju u koraku. Drugo je kako prilagoditi korak. <span class="ref" data-k="s:p04:15"></span></p>
+<p>Za velik skup podataka gradijent se može izračunati iz svih primjera (potpuni gradijent, prosječna promjena na cijelom skupu). Može se izračunati i iz jednog nasumično odabranog primjera (stohastička procjena). Ili iz mini-skupine (nekoliko primjera, ne nužno svih). Veličina skupine mijenja koliko su ažuriranja česta i koliko variraju. <span class="ref" data-k="s:p04:16"></span></p>
+<div class="tw"><table>
+<tr><th>Pojam</th><th>Značenje</th></tr>
+<tr><td><i>Epoha</i></td><td>Jedan prolaz kroz sve primjere za učenje.</td></tr>
+<tr><td><i>Mini-skupina</i></td><td>Primjeri korišteni za izračun jednog gradijenta.</td></tr>
+<tr><td><i>Korak</i></td><td>Jedno ažuriranje parametara koje provodi optimizator.</td></tr>
+</table></div>
+<p>Broj koraka po epohi ovisi o veličini mini-skupine. Ta se tri pojma često miješaju. <span class="ref" data-k="s:p04:18"></span></p>
+<p>Slajdovi uspoređuju tri strategije. Sve tri koriste istih 300 sintetičkih primjera s dvije klase i isti model (2 → 12 → 13 → 13 → 2, skriveni slojevi s ReLU-om, softmax na izlazu). <span class="ref" data-k="s:p04:17"></span></p>
+<ul>
+<li><b>Cijela skupina</b>: metoda usrednjuje doprinose svih 300 primjera za jedno ažuriranje po epohi. Krivulja gubitka na skupu za učenje obično je manje nemirna. Potpuni gradijent je ipak skup za vrlo velike skupove podataka. Cijela skupina ne mora imati sve primjere u memoriji odjednom, jer se gradijenti mogu akumulirati. <span class="ref" data-k="s:p04:19"></span></li>
+<li><b>SGD</b> (jedan primjer po koraku): procjena gradijenta jako varira od koraka do koraka. Po epohi ima mnogo više ažuriranja. Velika varijabilnost može pomoći u istraživanju prostora. No ne jamči brže učenje. <span class="ref" data-k="s:p04:20"></span></li>
+<li><b>Mini-skupina</b>: usrednjuju se gradijenti nekoliko primjera. Ažuriranja su češća nego kod cijele skupine. Matrica primjera omogućuje učinkovitu paralelnu obradu. Primjer: 32 primjera po skupini i 300 primjera daju 10 koraka po epohi. <span class="ref" data-k="s:p04:21"></span></li>
+</ul>
+<p>Za \(N=300\) i \(B=32\) postoji devet skupina od po 32 primjera. Postoji i posljednja skupina od 12 primjera. Svaki primjer sudjeluje jednom po epohi. <span class="ref" data-k="s:p04:22"></span></p>
+<div class="tw"><table>
+<tr><th>Veličina skupine B</th><th>Ažuriranja po epohi</th><th>Za 10 epoha</th></tr>
+<tr><td>300</td><td>1</td><td>10</td></tr>
+<tr><td>32</td><td>10</td><td>100</td></tr>
+<tr><td>1</td><td>300</td><td>3 000</td></tr>
+</table></div>
+<p>Metode se ne mogu uspoređivati samo po epohama. Uspoređuju se koraci, obrađeni primjeri, vrijeme i validacijski rezultat uz jednake uvjete. <span class="ref" data-k="s:p04:24"></span></p>
+<p>Shematski, krivulja gubitka je glatka za cijelu skupinu. Vrlo je nazubljena za SGD. Umjereno je nazubljena za mini-skupine. To su shematske krivulje, a ne izmjereni rezultati. Prikazuju varijabilnost, a ne brzinu ni kvalitetu. <span class="ref" data-k="s:p04:23"></span></p>
+<div class="callout"><p><b>Pazi.</b> Krivulja gubitka pokazuje varijabilnost koraka, a ne brzinu ni kvalitetu učenja. Glatkija krivulja ne mora značiti bolje učenje na neviđenim podacima. <span class="ref" data-k="s:p04:23"></span></p></div>
+
+<h3>Momentum</h3>
+<p>Gubitak po mnogo težina je ploha \(L(w_1,w_2)\). Ta ploha može imati izdužene doline, sedla i područja zanemarivog gradijenta. <span class="ref" data-k="s:p04:25"></span> U uskoj dolini trenutni gradijent može mijenjati smjer preko doline. Svaki korak gleda samo trenutni gradijent. Zanemaruje prethodni smjer. Zato može oscilirati, a sporo napredovati uzduž doline. Zamisao je ponovno iskoristiti dio prethodnog pomaka umjesto da se svaki korak tretira neovisno. <span class="ref" data-k="s:p04:26"></span></p>
+<p>Momentum trenutnom koraku dodaje dio prethodnog koraka: <span class="ref" data-k="s:p04:27"></span></p>
+<span class="eq">\[ v_t = \mu v_{t-1} - \eta g_t, \qquad \theta_{t+1} = \theta_t + v_t \]</span>
+<p>Ovdje je \(-\eta g_t\) doprinos trenutnog gradijenta. \(\mu v_{t-1}\) je zadržani dio prethodnog pomaka. Treba uočiti da je \(v\) pomak, a ne gradijent. \(\mu\) određuje koliko prošlosti zadržavamo. <span class="ref" data-k="s:p04:27"></span> Dobiveni pomak može pokazivati u drugom smjeru od zadnjeg negativnog gradijenta. To je zbroj prošle tromosti i člana s trenutnim gradijentom. <span class="ref" data-k="s:p04:28"></span></p>
+<p>Slajdovi uspoređuju običan gradijentni spust i momentum na \(L(w_1,w_2)=\tfrac12(w_1^2+8w_2^2)\). Koriste podesive \(\eta\) i \(\mu\). Snimka prikazuje \(\eta=0,130\) i \(\mu=0,720\). Nakon 6 koraka gubitak iznosi 0,187. <span class="ref" data-k="s:p04:29"></span></p>
+
+<h3>Nesterovljev momentum</h3>
+<p>Nesterov pita: možemo li provjeriti gradijent malo unaprijed, prije konačnog pomaka? Iz prethodnog pomaka procjenjujemo sljedeći položaj. U toj točki računamo gradijent. Zatim ispravljamo stvarni korak. To nije poznavanje budućnosti. Predviđena točka računa se iz postojećih informacija. <span class="ref" data-k="s:p04:30"></span></p>
+<span class="eq">\[ g_t = \nabla L(\theta_t + \mu v_{t-1}) \]</span>
+<p>Ključna je razlika u tome gdje se gradijent računa. Računa se u predviđenoj točki P, a ne u trenutnoj \(\theta_t\). <span class="ref" data-k="s:p04:31"></span></p>
+<ul>
+<li>Običan gradijentni spust: samo trenutni gradijent.</li>
+<li>Momentum: trenutni gradijent plus prošli pomak.</li>
+<li>Nesterov: prošli pomak i gradijent u predviđenoj točki.</li>
+</ul>
+<p>Svaka metoda daje drukčiju putanju. Svaka donosi vlastite hiperparametre. Prikazana intuicija ne dokazuje da je ijedna metoda univerzalno najbolja. <span class="ref" data-k="s:p04:32"></span></p>
+
+<h3>Prilagodljivi optimizatori</h3>
+<p>Dobar globalni \(\eta\) ipak ne mora jednako odgovarati svim koordinatama. Neke težine često dobivaju velike gradijente. Druge dobivaju male ili rijetke. Povijest gradijenata mogla bi oblikovati korak svake težine zasebno. Prilagodljivi optimizatori pohranjuju informacije po parametru. Zato koraci ne moraju biti jednaki. <span class="ref" data-k="s:p04:33"></span></p>
+<p>Tijek je ovakav: trenutni \(g_t\) plus povijest te težine, zatim skaliranje koraka, što daje \(\Delta w_t\). Optimizator za svaki parametar čuva dodatno stanje. Različite koordinate dobivaju različite pomake. Algoritmi se razlikuju po tome koju prošlost pamte. Razumjeti ideju prilagodbe koraka važnije je nego zapamtiti sve jednadžbe. <span class="ref" data-k="s:p04:34"></span></p>
+<h4>Adagrad</h4>
+<p>Adagrad po koordinati zbraja kvadrate gradijenata: <span class="ref" data-k="s:p04:35"></span></p>
+<span class="eq">\[ G_t = G_{t-1} + g_t^2 \]</span>
+<p>Velik raniji gradijent povećava akumulator. Veći akumulator smanjuje učinkoviti sljedeći korak. Rijetko aktivirani parametri mogu zadržati veći korak. Adagrad prilagođava pomak po težini, a ne sam gradijent. <span class="ref" data-k="s:p04:35"></span></p>
+<p><b>Nedostatak:</b> zbroj samo raste. Zato nazivnik može postati vrlo velik. Tada učinkoviti korak po koordinati postaje vrlo malen. To se događa i kad trenutni gradijent nije malen. Problem nije sama povijest. Problem su stari doprinosi koji se nikad ne zaboravljaju. Želimo metodu koja favorizira <i>nedavnu</i> povijest. <span class="ref" data-k="s:p04:36"></span></p>
+<h4>RMSprop</h4>
+<p>RMSprop koristi pomični prosjek kvadrata pa noviji gradijenti imaju veći utjecaj: <span class="ref" data-k="s:p04:37"></span></p>
+<span class="eq">\[ S_t = \rho S_{t-1} + (1-\rho) g_t^2 \]</span>
+<p>Stara povijest postupno gubi težinu. Akumulator može rasti ili padati. Korak ostaje prilagodljiv kad se uvjeti promijene. Zadržava Adagradovu ideju bez beskonačno rastućeg zbroja. <span class="ref" data-k="s:p04:37"></span></p>
+<h4>Adadelta i Adam</h4>
+<p>Adadelta, kao i RMSprop, prati pomični prosjek kvadrata gradijenata. Prati i pomični prosjek kvadrata prethodnih pomaka. Korak se temelji na omjeru ta dva traga. RMSprop i Adadelta srodni su, ali nisu isti algoritam. <span class="ref" data-k="s:p04:38"></span></p>
+<p>Adam pamti i predznačeni gradijent i njegovu tipičnu kvadratnu veličinu. <i>Prvi moment</i> je prosjek gradijenata. Čuva smjer i predznak. <i>Drugi moment</i> je prosjek kvadrata gradijenata. Opisuje njihovu veličinu. Iz oba traga Adam prilagođava korak svake težine. <span class="ref" data-k="s:p04:39"></span></p>
+<h4>Riješeni primjer: isti gradijent, različit korak</h4>
+<p>Za pojednostavnjeni Adagrad vrijedi \(|\Delta w|\approx \eta|g|/\sqrt{G}\). Stabilizirajući \(\varepsilon\) zanemarujemo. Uzmimo \(g=1\) i \(\eta=0,20\) za obje težine. Težina A ima akumulator \(G=1\). To daje korak od 0,20. Težina B ima \(G=16\). To daje korak od 0,05. Veća prethodna akumulacija daje manji korak. Graf uspoređuje duljine koraka, a ne konačnu kvalitetu učenja. <span class="ref" data-k="s:p04:40"></span></p>
+
+<h3>Usporedba i izbor optimizatora</h3>
+<p>Slajdovi uspoređuju običan gradijentni spust, momentum i Adam na \(L(w_1,w_2)=\tfrac12(w_1^2+8w_2^2)\), s početkom \((2;\,1.1)\), na logaritamskoj osi gubitka. Gradijentni spust glatko pada. Momentum je nazubljen, s naglim padovima. Adam prvo pada, zatim se izravna i na sredini lagano raste, a potom opet pada. Stope su podešene ilustrativno. Zato ovo nije univerzalna rang-lista. Graf jednog zadatka objašnjava mehanizme. Ne imenuje najbolji optimizator. <span class="ref" data-k="s:p04:41"></span></p>
+<p>Kriteriji za izbor optimizatora uključuju tri skupine. Prva je stabilnost i oscilacije. Druga je broj ažuriranja, stvarno vrijeme i potrošnja memorije. Treća je validacijski rezultat i osjetljivost na hiperparametre. Nijedna metoda nije najbolja za svaku arhitekturu i zadatak. <span class="ref" data-k="s:p04:42"></span></p>
+
+<h3>Prenaučenost i validacija</h3>
+<p>Model može sve bolje učiti poznate primjere, a pritom biti sve lošiji na novima. Gubitak na skupu za učenje monotono pada i izravna se. Validacijski gubitak pada do minimuma, a zatim raste. Model se bira u validacijskom minimumu. <i>Prenaučenost</i> se prepoznaje po razlici između ponašanja na skupu za učenje i na validacijskom skupu. Sam pad gubitka na skupu za učenje nije dokaz dobre generalizacije. <span class="ref" data-k="s:p04:43"></span></p>
+
+<h3>U praksi: regresija i K-struka unakrsna validacija</h3>
+<p>Bilježnica primjenjuje validaciju iz prethodnog odjeljka na regresiju i na odabir hiperparametara.</p>
+<h4>Predložak: regresija na skupu Boston Housing</h4>
+
+<h5>Što se gradi</h5>
+<p>Neuronske mreže mogu predviđati kontinuirane brojčane vrijednosti, a ne samo diskretne oznake. Predviđanje kontinuiranih vrijednosti zove se <i>regresijski problem</i>. <span class="ref" data-k="n:05-regression__regression:2"></span> Skup podataka je Boston Housing. Zadatak je predvidjeti medijan cijene nekretnina u bostonskom predgrađu 1970-ih. Model koristi značajke kao što su stopa kriminala, stopa poreza na imovinu i omjer učenika i nastavnika. <span class="ref" data-k="n:05-regression__regression:4"></span> Ciljna vrijednost izražena je u tisućama dolara. Oznake u skupu za učenje kreću se od 5,0 do 50,0, a medijan je 20,75. <span class="ref" data-k="n:05-regression__regression:11"></span><span class="ref" data-k="n:05-regression__regression:12"></span></p>
+<p>Skup je malen. Ima 404 primjera za učenje i 102 za testiranje (ukupno 506). Svaki primjer ima 13 značajki. <span class="ref" data-k="n:05-regression__regression:7"></span><span class="ref" data-k="n:05-regression__regression:8"></span> Okvirni dijagram (box plot) za <code>y_train</code> pokazuje medijan blizu 20,75. Kutija se proteže otprilike od 17 do 25. Rep odstupajućih vrijednosti s visokim cijenama seže do ograničenja na 50. <span class="ref" data-k="n:05-regression__regression:12"></span></p>
+
+<h5>Predobrada: standardizacija</h5>
+<p>Radi numeričke stabilnosti i bržeg učenja svaku značajku standardiziramo:</p>
+<span class="eq">\[ z = \frac{x-\mu}{\sigma}. \]
+<span class="ref" data-k="n:05-regression__regression:14"></span></span>
+<pre><code>scaler = StandardScaler()
+X_train = scaler.fit_transform(X_train)
+X_test  = scaler.transform(X_test)</code></pre>
+<span class="ref" data-k="n:05-regression__regression:15"></span>
+<div class="callout"><p><b>Pazi:</b> testni skup standardizirajte pomoću \(\mu\) i \(\sigma\) izračunatih na <b>skupu za učenje</b>. Zato na podacima za učenje pozivamo <code>fit_transform</code>, a na testnim podacima samo <code>transform</code>. <span class="ref" data-k="n:05-regression__regression:17"></span></p></div>
+
+<h5>Arhitektura, gubitak i metrika</h5>
+<p>Model je mali MLP. Ima ulaz od 13 značajki, dva skrivena sloja Dense(64, ReLU) i jedan izlazni sloj Dense(1) <b>bez aktivacijske funkcije</b>. To je linearni izlaz, <span class="own-text">jer cijena može biti bilo koji broj</span><span class="own-tag">vlastito objašnjenje</span>. Model kompiliramo s gubitkom <code>mse</code>, optimizatorom <code>rmsprop</code> i metrikom <code>mae</code> koju pratimo. <span class="ref" data-k="n:05-regression__regression:22"></span></p>
+<pre><code>def konstruiraj_model():
+    model = tf.keras.models.Sequential([
+        tf.keras.Input(shape=(X_train.shape[1],)),
+        tf.keras.layers.Dense(64, activation='relu'),
+        tf.keras.layers.Dense(64, activation='relu'),
+        tf.keras.layers.Dense(1)       # bez aktivacije
+    ])
+    model.compile(loss='mse', optimizer='rmsprop', metrics=['mae'])
+    return model</code></pre>
+<span class="ref" data-k="n:05-regression__regression:22"></span>
+<p>Sažetak modela daje 896 + 4.160 + 65 = 5.121 parametar koji se uče. Na primjer, prvi sloj ima \(13\cdot 64+64 = 896\) parametara. <span class="ref" data-k="n:05-regression__regression:25"></span></p>
+<p>Kod regresije mreža obično minimizira <i>srednja kvadratna pogreška</i> (MSE). Pratimo i <i>srednja apsolutna pogreška</i> (MAE):</p>
+<span class="eq">\[ MSE = \frac{1}{n}\sum_{i=1}^n (y_i-\hat y_i)^2, \qquad MAE=\frac{1}{n}\sum_{i=1}^n |y_i-\hat y_i|. \]
+<span class="ref" data-k="n:05-regression__regression:23"></span></span>
+<p>MAE se izravno tumači u jedinicama ciljne vrijednosti. Bilježnica navodi primjer: MAE = 3,2045 znači da se predviđanja od stvarnih vrijednosti u prosjeku razlikuju za 3204,5 dolara. <span class="ref" data-k="n:05-regression__regression:33"></span> <span class="own-tag">vlastito objašnjenje</span> Gubitak je MSE jer je gladak i snažno kažnjava velike pogreške. MAE je čovjeku lakše čitati.</p>
+
+<h5>Rezultati pokretanja predloška (fiksni hiperparametri)</h5>
+<p>Predložak uči model 50 epoha s veličinom mini-skupine 16, na svih 404 primjera (26 koraka po epohi). Gubitak pada s 475,10 (MAE 19,97) u epohi 1 na 6,81 (MAE 1,835) u epohi 50. <span class="ref" data-k="n:05-regression__regression:28"></span></p>
+<div class="tw"><table>
+<tr><th>Veličina</th><th>Vrijednost</th></tr>
+<tr><td>Gubitak / MAE na skupu za učenje nakon epohe 1</td><td>475,1039 / 19,9702</td></tr>
+<tr><td>Gubitak / MAE na skupu za učenje nakon epohe 10</td><td>15,3415 / 2,7109</td></tr>
+<tr><td>Gubitak / MAE na skupu za učenje nakon epohe 50</td><td>6,8097 / 1,8352</td></tr>
+<tr><td>Testni MSE</td><td>19,7004</td></tr>
+<tr><td>Testni MAE</td><td>2,7506 (oko 2750 dolara)</td></tr>
+</table></div>
+<span class="ref" data-k="n:05-regression__regression:28"></span><span class="ref" data-k="n:05-regression__regression:32"></span>
+<p>Za prvih pet testnih kuća predviđanja su 8,52, 19,23, 22,91, 33,25 i 26,27. Stvarne vrijednosti su 7,2, 18,8, 19,0, 27,0 i 22,2. Svih pet je precijenjeno, za 0,4 do 6,3. Na primjer, predviđeno je 33,25, a stvarno je 27,0. <span class="ref" data-k="n:05-regression__regression:30"></span><span class="ref" data-k="n:05-regression__regression:31"></span></p>
+<p>MAE na skupu za učenje (1,84) manji je od testnog MAE-a (2,75). Model bolje opisuje podatke koje je vidio nego nove podatke. To je normalno i zato treba vjerovati testnom broju. <span class="own-tag">vlastito objašnjenje</span></p>
+
+<h5>Što prikazuje dijagram raspršenja</h5>
+<p>Dijagram prikazuje stvarnu vrijednost (x) naspram predviđene vrijednosti (y) za 102 testne točke. Pravac \(y=x\) je referenca. Većina točaka leži blizu dijagonale, a guste su u rasponu od 15 do 30. Ima i jasnih promašaja. Jedna odstupajuća točka ima stvarnu vrijednost oko 22, a predviđenu oko 52. Kuće na ograničenju od 50 podcijenjene su. <span class="ref" data-k="n:05-regression__regression:34"></span> Točke na dijagonali su savršena predviđanja. Točke iznad nje su precijenjene vrijednosti. Točke ispod nje su podcijenjene vrijednosti. <span class="own-tag">vlastito objašnjenje</span></p>
+
+<h4>Predložak: hiperparametri i K-struka validacija</h4>
+<h5>Zašto K-struka validacija</h5>
+<p>Hiperparametri kao što su veličina mini-skupine, broj neurona po sloju, broj slojeva i broj epoha snažno utječu na generalizaciju. <span class="ref" data-k="n:05-regression__regression:35"></span><span class="ref" data-k="n:05-regression__regression:36"></span> Podešavamo ih na <i>skup za validaciju</i>, koji je obično mali dio skupa za učenje. <span class="ref" data-k="n:05-regression__regression:36"></span> Uz 404 primjera, validacijski dio od 20 % sadrži samo 81 uzorak. Procjena pogreške bila bi loša. Također bi se jako mijenjala, ovisno o tome koje točke završe u validacijskom dijelu. <span class="ref" data-k="n:05-regression__regression:37"></span><span class="ref" data-k="n:05-regression__regression:38"></span> Rješenje je <i>K-struka unakrsna validacija</i> (K-fold).</p>
+<div class="callout"><p><b>K-fold recept:</b> podijelite podatke za učenje na K dijelova. Izgradite K identičnih modela. Svaki model učite na K-1 dijelova, a vrednujte ga na preostalom dijelu. Navedite <b>srednju vrijednost</b> K validacijskih rezultata. <span class="ref" data-k="n:05-regression__regression:39"></span></p></div>
+<pre><code>kf = KFold(n_splits=5)
+for train, val in kf.split(X_train):
+    tf.keras.backend.clear_session()
+    model = konstruiraj_model()
+    model.fit(X_train[train], y_train[train], epochs=50, batch_size=16,
+              validation_data=(X_train[val], y_train[val]))
+    _, val_mae = model.evaluate(X_train[val], y_train[val], verbose=0)
+    mae_per_split.append(val_mae)</code></pre>
+<span class="ref" data-k="n:05-regression__regression:42"></span><span class="ref" data-k="n:05-regression__regression:44"></span>
+<p>Uz K=5 i bez miješanja, dijelovi su uzastopni blokovi. Svaki validacijski dio ima 81 uzorak, a posljednji 80. Dio za učenje ima 323 uzorka, a posljednji 324. <span class="ref" data-k="n:05-regression__regression:43"></span></p>
+
+<h5>Rezultati predloška</h5>
+<div class="tw"><table>
+<tr><th>Podjela</th><th>Validacijski MAE nakon 50 epoha</th></tr>
+<tr><td>1</td><td>1,9783</td></tr>
+<tr><td>2</td><td>2,9408</td></tr>
+<tr><td>3</td><td>2,3881</td></tr>
+<tr><td>4</td><td>2,7245</td></tr>
+<tr><td>5</td><td>2,7063</td></tr>
+<tr><td><b>Srednja vrijednost</b></td><td><b>2,5476</b></td></tr>
+</table></div>
+<span class="ref" data-k="n:05-regression__regression:45"></span>
+<p>Najbolji i najlošiji dio razlikuju se za oko 1,0 MAE (1,98 prema 2,94). To je upravo ona nestabilnost koju bi jedan mali validacijski skup sakrio. Srednja vrijednost preko K dijelova izglađuje to variranje. <span class="ref" data-k="n:05-regression__regression:45"></span><span class="ref" data-k="n:05-regression__regression:38"></span></p>
+
+<h5>Postupak odabira hiperparametara</h5>
+<ul>
+<li>Funkcija <code>konstruiraj_model</code> prima broj neurona u skrivenim slojevima kao parametre. <span class="ref" data-k="n:05-regression__regression:47"></span></li>
+<li>K-struka validacija bira najbolju kombinaciju veličina skrivenih slojeva i <code>batch_size</code>. Uspoređuju se barem dvije arhitekture, na primjer 64-64 i 64-32, i veličine mini-skupine iz skupa {8, 16, 32, 64}. <span class="ref" data-k="n:05-regression__regression:48"></span></li>
+<li>Odabrana kombinacija ponovno uči model od početka, 50 epoha, na cijelom skupu za učenje. <span class="ref" data-k="n:05-regression__regression:49"></span></li>
+<li>Model se vrednuje na testnom skupu i uspoređuje s rezultatom pokretanja s fiksnim hiperparametrima. <span class="ref" data-k="n:05-regression__regression:50"></span></li>
+</ul>
+
+<h4>Rješenje u riješenoj bilježnici</h4>
+<p>Riješena bilježnica provodi sve korake postupka. Podaci se učitavaju i standardiziraju pomoću <code>StandardScaler</code>. Skaler je prilagođen na podacima za učenje. <span class="ref" data-k="n:05-regression__DrazenBaric_Vj05:3"></span></p>
+<p>Funkcija za izgradnju modela prima dva parametra. Svaki ima zadanu vrijednost 64:</p>
+<pre><code>def konstruiraj_model(n1=64, n2=64):
+    model = tf.keras.models.Sequential([
+        tf.keras.Input(shape=(X_train.shape[1],)),
+        tf.keras.layers.Dense(n1, activation='relu'),
+        tf.keras.layers.Dense(n2, activation='relu'),
+        tf.keras.layers.Dense(1)])
+    model.compile(loss='mse', optimizer='rmsprop', metrics=['mae'])
+    return model</code></pre>
+<span class="ref" data-k="n:05-regression__DrazenBaric_Vj05:5"></span>
+<p>Pretraživanje po rešetki obuhvaća dvije arhitekture i četiri veličine mini-skupine. Svaka konfiguracija ocjenjuje se srednjim validacijskim MAE-om preko 5 dijelova. Svako pokretanje koristi 50 epoha. Prije svake konfiguracije postavlja se sjeme 7:</p>
+<pre><code>for arh in [(64, 64), (64, 32)]:
+    for bs in [8, 16, 32, 64]:
+        tf.keras.utils.set_random_seed(7)
+        maes = []
+        for train, val in kf.split(X_train):
+            tf.keras.backend.clear_session()
+            model = konstruiraj_model(*arh)
+            model.fit(X_train[train], y_train[train], epochs=50, batch_size=bs, verbose=0)
+            maes.append(model.evaluate(X_train[val], y_train[val], verbose=0)[1])
+        rezultati[(arh, bs)] = np.mean(maes)
+najbolja_arh, najbolji_bs = min(rezultati, key=rezultati.get)</code></pre>
+<span class="ref" data-k="n:05-regression__DrazenBaric_Vj05:7"></span>
+<div class="tw"><table>
+<tr><th>Arhitektura</th><th>batch_size</th><th>Srednji CV MAE</th></tr>
+<tr><td>(64, 64)</td><td>8</td><td>2,6783</td></tr>
+<tr><td>(64, 64)</td><td>16</td><td>2,7102</td></tr>
+<tr><td>(64, 64)</td><td>32</td><td>2,7435</td></tr>
+<tr><td>(64, 64)</td><td>64</td><td>2,8571</td></tr>
+<tr><td>(64, 32)</td><td>8</td><td><b>2,5932 (najbolje)</b></td></tr>
+<tr><td>(64, 32)</td><td>16</td><td>2,6139</td></tr>
+<tr><td>(64, 32)</td><td>32</td><td>2,6861</td></tr>
+<tr><td>(64, 32)</td><td>64</td><td>2,9903</td></tr>
+</table></div>
+<span class="ref" data-k="n:05-regression__DrazenBaric_Vj05:7"></span>
+<p>Čitanje tablice: kod obje arhitekture CV pogreška raste kako raste veličina mini-skupine. Manje mini-skupine ovdje su bile bolje <span class="own-text">(više ažuriranja težina po epohi uz fiksnih 50 epoha)</span><span class="own-tag">vlastito objašnjenje</span>. Arhitektura (64, 32) bila je bolja od (64, 64) za veličine 8, 16 i 32, ali lošija za 64 (2,9903 prema 2,8571). Odabrana kombinacija je (64, 32) s veličinom mini-skupine 8. <span class="ref" data-k="n:05-regression__DrazenBaric_Vj05:7"></span></p>
+<p>Odabrani model ponovno se uči od početka na cijelom skupu za učenje, 50 epoha. <span class="ref" data-k="n:05-regression__DrazenBaric_Vj05:9"></span></p>
+<p>Na testnom skupu odabrani model uspoređuje se s fiksnom osnovnom konfiguracijom (64, 64, mini-skupina 16). Oba modela uče se sa sjemenom 7:</p>
+<div class="tw"><table>
+<tr><th>Model</th><th>Testni MSE</th><th>Testni MAE</th></tr>
+<tr><td>Odabrani: (64, 32), mini-skupina 8</td><td>20,8466</td><td>2,7818</td></tr>
+<tr><td>Osnovni: (64, 64), mini-skupina 16</td><td>23,3355</td><td>3,0337</td></tr>
+</table></div>
+<span class="ref" data-k="n:05-regression__DrazenBaric_Vj05:11"></span>
+<p>Konfiguracija odabrana pomoću CV-a bolja je po obje metrike. Njezin testni MAE niži je za oko 0,25, a testni MSE za oko 2,5. <span class="ref" data-k="n:05-regression__DrazenBaric_Vj05:11"></span></p>
+
+<h5>Što naučiti i napomene</h5>
+<ul>
+<li>Odabir je koristio samo unakrsnu validaciju na skupu za učenje. Testni skup dotaknut je jednom, na kraju. To je ispravan postupak. <span class="ref" data-k="n:05-regression__DrazenBaric_Vj05:7"></span><span class="ref" data-k="n:05-regression__DrazenBaric_Vj05:11"></span></li>
+<li>Brojevi iz predloška i riješene bilježnice dolaze iz različitih pokretanja. Osnovna konfiguracija u predlošku dala je testni MAE 2,7506, bez prikazanog sjemena. Ponovno pokretanje iste osnovne konfiguracije u riješenoj bilježnici dalo je 3,0337 sa sjemenom 7. Dva pokretanja razlikuju se za 0,28 MAE, uz istu arhitekturu i isti broj epoha. Pokretanje predloška nije imalo zadano sjeme, a pokretanje u riješenoj bilježnici koristi sjeme 7. Slučajnost inicijalizacije stoga je vjerojatan uzrok, ali nisu provedena ponavljanja s različitim sjemenima. <span class="ref" data-k="n:05-regression__regression:32"></span><span class="ref" data-k="n:05-regression__DrazenBaric_Vj05:11"></span> To pokazuje da je razlika od 0,25 MAE iz jednog sjemena slab dokaz. <span class="own-tag">vlastito objašnjenje</span></li>
+<li>Skaler je prilagođen na cijelom skupu za učenje prije K-fold podjele. Validacijski dijelovi stoga dijele statistike s dijelovima za učenje. To je blago curenje podataka. Prilagodba skalera unutar svakog dijela to izbjegava. <span class="ref" data-k="n:05-regression__DrazenBaric_Vj05:3"></span><span class="ref" data-k="n:05-regression__DrazenBaric_Vj05:7"></span> <span class="own-tag">vlastito objašnjenje</span></li>
+<li>U K-foldu predloška <code>val_mae</code> zadnje epohe ispisan tijekom učenja (na primjer 1,7762 u podjeli 1) razlikuje se od vrijednosti koju poslije daje <code>model.evaluate</code> (1,9783). Bilježnica to ne objašnjava. <span class="ref" data-k="n:05-regression__regression:44"></span><span class="ref" data-k="n:05-regression__regression:45"></span></li>
+</ul>
+
+
+<h3>Dropout</h3>
+<p>Jedan oblik regularizacije sprječava da mreža uvijek ovisi o istim neuronima. Tijekom učenja dropout nasumično maskira dio aktivacija. U uobičajenim implementacijama dropout zadržane aktivacije odgovarajuće skalira. Pri evaluaciji dropout ne koristi nasumičnu masku. <span class="ref" data-k="s:p04:44"></span></p>
+<p>U interaktivnoj demonstraciji s \(p=0,5\) bilo je aktivno 6 od 10 skrivenih jedinica. Demonstracija zadržane izlaze skalira s 2,00. To je \(1/(1-p)\) za \(p=0,5\). Maska se mijenja pri svakom prolazu. U stvarnoj primjeni dropout se obično postavlja na odabrane aktivacije. Ne mora se postaviti na svaki nacrtani sloj. <span class="ref" data-k="s:p04:44"></span></p>
+
+<h3>Normalizacija po skupini</h3>
+<p>Slojevi koji mijenjaju distribuciju aktivacija utječu i na učenje. Tijekom učenja normalizacija koristi statistike mini-skupine. Zatim primjenjuje naučivo skaliranje (\(\gamma\)) i pomak (\(\beta\)). Pri evaluaciji obično koristi pohranjene procjene statistika. <span class="ref" data-k="s:p04:45"></span></p>
+<p>U demonstraciji je skupina imala srednju vrijednost 1,00 i varijancu 8,33. U evaluaciji su statistike ilustrativno fiksirane na \(\mu=2\) i \(\sigma^2=25\). U stvarnom modelu koriste se procjene spremljene tijekom učenja. <span class="ref" data-k="s:p04:45"></span></p>
+<div class="callout"><p><b>Ključna ideja.</b> Dropout i normalizacija po skupini rade drugačije pri učenju i pri evaluaciji. Pri učenju dropout nasumično maskira aktivacije, a normalizacija koristi statistike skupine. Pri evaluaciji dropout ne koristi masku, a normalizacija obično koristi spremljene procjene. <span class="ref" data-k="s:p04:44"></span><span class="ref" data-k="s:p04:45"></span></p></div>
+
+<h3>Sažetak</h3>
+<div class="tw"><table>
+<tr><th>Gradijent i korak</th><th>Optimizator</th><th>Dodatni postupci</th></tr>
+<tr><td>Stopa učenja, raspored, veličina mini-skupine.</td><td>Momentum, Nesterov, Adagrad, RMSprop, Adadelta, Adam.</td><td>Validacija, regularizacija i normalizacija.</td></tr>
+</table></div>
+<p>Dobri rezultati ovise o nekoliko odluka, a ne o jednom optimizatoru. Ovo su osnovni pristupi. Učenje uključuje i druge metode. <span class="ref" data-k="s:p04:46"></span></p>
+</section>
+
+
+<section id="ch5" class="chapter">
+<h2>Konvolucijske mreže</h2>
+<p class="lede">CNN na skupu MNIST postiže 99,13 % točnosti na testnom skupu.<span class="ref" data-k="n:06-cnn__cnn:24"></span> LeNet-5 na skupu CIFAR-10 postiže 57,04 %.<span class="ref" data-k="n:06-cnn__DrazenBaric_Vj06:7"></span> Uz gotovo jednak broj parametara CNN nadmašuje potpuno povezanu mrežu (99,13 % naspram 97,11 %).<span class="ref" data-k="n:06-cnn__cnn:36"></span></p>
+<h3>CNN na skupu MNIST</h3>
+<p>Bilježnica gradi CNN za skup MNIST i uspoređuje ga s potpuno povezanom mrežom.</p>
+<h4>Gradivni blokovi</h4>
+<p>Konvolucijske mreže prikladne su za podatke u obliku višedimenzionalnih polja, kao što su slike. Vrlo su uspješne u računalnom vidu. <span class="ref" data-k="n:06-cnn__cnn:4"></span> CNN ima tri vrste slojeva.</p>
+<ul>
+<li><b>Konvolucijski slojevi.</b> Osnovna operacija je <i>konvolucija</i>. Mali filtar pomiče se po ulazu i daje <i>mapa značajki</i> (zove se i aktivacijska mapa). Bilježnica to ilustrira ulazom 5x5 i filtrom 3x3. <span class="ref" data-k="n:06-cnn__cnn:7"></span> Različiti filtri otkrivaju različite značajke. Težine filtara nauče se treniranjem. Svaki neuron vidi samo dio ulaza. Neuroni dijele težine, što smanjuje broj parametara koji se uče. <span class="ref" data-k="n:06-cnn__cnn:8"></span> U Kerasu sloj Conv2D prima broj filtara, veličinu filtra i korak. <span class="ref" data-k="n:06-cnn__cnn:9"></span></li>
+<li><b>Slojevi sažimanja (pooling).</b> Smanjuju visinu i širinu ulaza. Ostvaruju invarijantnost na male translacije ulaza. Keras nudi max-pooling i average-pooling. <span class="ref" data-k="n:06-cnn__cnn:10"></span><span class="ref" data-k="n:06-cnn__cnn:11"></span></li>
+<li><b>Potpuno povezani slojevi</b>, najčešće na kraju mreže. <span class="ref" data-k="n:06-cnn__cnn:12"></span></li>
+</ul>
+
+<h4>Priprema podataka</h4>
+<p>Slike za učenje iz skupa MNIST pohranjene su kao polje <code>uint8</code> oblika (60000, 28, 28), s vrijednostima u [0, 255]. Pretvaramo ih u polje <code>float32</code> oblika (60000, 28, 28, 1), s vrijednostima u [0, 1]. Testni skup obrađuje se jednako (10000 slika). Dodatna zadnja os je dimenzija kanala, <span class="own-text">koju zahtijevaju konvolucije</span><span class="own-tag">vlastito objašnjenje</span>. <span class="ref" data-k="n:06-cnn__cnn:13"></span><span class="ref" data-k="n:06-cnn__cnn:14"></span><span class="ref" data-k="n:06-cnn__cnn:16"></span></p>
+<pre><code>X_train = X_train.reshape((60000, 28, 28, 1))
+X_train = X_train.astype('float32') / 255.</code></pre>
+<span class="ref" data-k="n:06-cnn__cnn:14"></span>
+
+<h4>Model CNN-a</h4>
+<pre><code>model.add(tf.keras.Input(shape=(28, 28, 1)))
+model.add(Conv2D(32, kernel_size=(5, 5), activation='relu'))
+model.add(MaxPool2D(pool_size=(2, 2)))
+model.add(Conv2D(64, kernel_size=(5, 5), activation='relu'))
+model.add(MaxPool2D(pool_size=(2, 2)))
+model.add(Flatten())
+model.add(Dense(16, activation='relu'))
+model.add(Dense(10, activation='softmax'))
+model.compile(loss='sparse_categorical_crossentropy', optimizer='adam',
+              metrics=['accuracy'])</code></pre>
+<span class="ref" data-k="n:06-cnn__cnn:20"></span>
+<p>Konvolucije prema zadanim postavkama imaju korak 1. Korak sažimanja prema zadanim postavkama jednak je veličini prozora sažimanja. <code>sparse_categorical_crossentropy</code> prima cjelobrojne oznake i ne treba one-hot kodiranje. Izlaz softmax ima 10 klasa. <span class="ref" data-k="n:06-cnn__cnn:20"></span></p>
+
+<h4>Oblici izlaza i brojanje parametara</h4>
+<p>Bez nadopune (padding) filtar 5x5 smanjuje stranicu za 4. Sažimanje 2x2 prepolovljuje je:</p>
+<div class="tw"><table>
+<tr><th>Sloj</th><th>Oblik izlaza</th><th>Parametri</th></tr>
+<tr><td>Conv2D(32, 5x5)</td><td>(24, 24, 32)</td><td>832</td></tr>
+<tr><td>MaxPooling 2x2</td><td>(12, 12, 32)</td><td>0</td></tr>
+<tr><td>Conv2D(64, 5x5)</td><td>(8, 8, 64)</td><td>51.264</td></tr>
+<tr><td>MaxPooling 2x2</td><td>(4, 4, 64)</td><td>0</td></tr>
+<tr><td>Flatten</td><td>(1024)</td><td>0</td></tr>
+<tr><td>Dense(16)</td><td>(16)</td><td>16.400</td></tr>
+<tr><td>Dense(10)</td><td>(10)</td><td>170</td></tr>
+<tr><td><b>Ukupno</b></td><td></td><td><b>68.666</b></td></tr>
+</table></div>
+<span class="ref" data-k="n:06-cnn__cnn:21"></span>
+<p>Broj parametara prvog sloja je \(5\cdot5\cdot32+32 = 832\). Svaki od 32 filtra ima 25 težina (jedan ulazni kanal) plus jedan pomak. Taj broj ne ovisi o veličini slike. <span class="ref" data-k="n:06-cnn__cnn:22"></span> Kod drugog sloja filtar ima dubinu 32. Dakle \(5\cdot5\cdot32\cdot64+64 = 51{,}264\). Općenito, konvolucijski sloj ima \(k_h k_w C_{in} C_{out} + C_{out}\) parametara. <span class="own-tag">vlastito objašnjenje</span> Upravo zbog dijeljenja težina konvolucijski je sloj tako štedljiv u usporedbi s gustim slojem na istoj slici.</p>
+
+<h4>Rezultati učenja (pokretanje predloška)</h4>
+<p>Predložak uči 15 epoha s veličinom mini-skupine 64 i <code>validation_split=0.2</code>. To daje 48000 slika za učenje i 12000 validacijskih slika, uz 750 koraka po epohi. <span class="ref" data-k="n:06-cnn__cnn:23"></span></p>
+<div class="tw"><table>
+<tr><th>Epoha</th><th>točnost (učenje)</th><th>gubitak (učenje)</th><th>točnost (val.)</th><th>gubitak (val.)</th></tr>
+<tr><td>1</td><td>0,7672</td><td>0,7011</td><td>0,9738</td><td>0,0893</td></tr>
+<tr><td>3</td><td>0,9827</td><td>0,0572</td><td>0,9842</td><td>0,0549</td></tr>
+<tr><td>10</td><td>0,9959</td><td>0,0124</td><td>0,9895</td><td>0,0373</td></tr>
+<tr><td>15</td><td>0,9986</td><td>0,0043</td><td>0,9910</td><td>0,0424</td></tr>
+</table></div>
+<span class="ref" data-k="n:06-cnn__cnn:23"></span>
+<p>Testna točnost je <b>99,13 %</b>. To znači da je 87 od 10.000 testnih slika pogrešno klasificirano. <span class="ref" data-k="n:06-cnn__cnn:24"></span><span class="ref" data-k="n:06-cnn__cnn:25"></span> Validacijski gubitak najniži je u epohi 10 (0,0373). Na kraju je nešto viši, 0,0424, dok gubitak na skupu za učenje i dalje pada. To je prvi nagovještaj prenaučenosti. <span class="ref" data-k="n:06-cnn__cnn:23"></span></p>
+<p>Za prvu testnu sliku softmax vektor daje vjerojatnost 1,0000000 klasi 7. Svaka druga klasa ima vjerojatnost manju od \(10^{-10}\). <span class="ref" data-k="n:06-cnn__cnn:27"></span></p>
+
+<h4>Slika pogrešno klasificiranih uzoraka</h4>
+<p>Bilježnica skuplja svako pogrešno predviđanje kao n-torku (indeks, predviđeno, točno, softmax vektor). Crta 25 nasumičnih. Svaki par prikazuje znamenku s naslovom "predviđeno: P (točno: T)". Svaki par prikazuje i stupčasti dijagram 10 vjerojatnosti klasa, s naslovom koji sadrži "sigurnost" (pouzdanost) u predviđenu klasu. <span class="ref" data-k="n:06-cnn__cnn:30"></span><span class="ref" data-k="n:06-cnn__cnn:31"></span> U prikazanom uzorku sigurnost se kreće od oko 48 % do 100 %. Na primjer, 3 je predviđeno za pravu 8 uz 99,03 %, a 4 za pravu 6 uz 100,00 %. Većina pogrešaka stoga se čini <b>sa sigurnošću</b>. Visoka softmax vjerojatnost nije jamstvo točnosti. <span class="ref" data-k="n:06-cnn__cnn:31"></span> Uzorak je nasumičan (bez sjemena) i mijenja se između pokretanja. <span class="ref" data-k="n:06-cnn__cnn:31"></span></p>
+
+<h4>CNN naspram potpuno povezane mreže</h4>
+<p>Za poštenu usporedbu učimo potpuno povezanu mrežu s gotovo jednakim brojem parametara. Njezini slojevi su Flatten, zatim Dense 64, 128, 64, 32 i Dense(10, softmax). <span class="ref" data-k="n:06-cnn__cnn:32"></span><span class="ref" data-k="n:06-cnn__cnn:33"></span> Njezin sažetak ima 69.226 parametara (50.240 + 8.320 + 8.256 + 2.080 + 330). CNN ima 68.666. <span class="ref" data-k="n:06-cnn__cnn:34"></span> Učimo je s istim postavkama: 15 epoha, mini-skupina 64 i 20 % za validaciju. <span class="ref" data-k="n:06-cnn__cnn:35"></span></p>
+<div class="tw"><table>
+<tr><th>Veličina (epoha 15)</th><th>CNN</th><th>FC</th></tr>
+<tr><td>Parametri</td><td>68.666</td><td>69.226</td></tr>
+<tr><td>Točnost na skupu za učenje</td><td>0,9986</td><td>0,9929</td></tr>
+<tr><td>Gubitak na skupu za učenje</td><td>0,0043</td><td>0,0227</td></tr>
+<tr><td>Validacijska točnost</td><td>0,9910</td><td>0,9700</td></tr>
+<tr><td>Validacijski gubitak</td><td>0,0424</td><td>0,1329</td></tr>
+<tr><td><b>Testna točnost</b></td><td><b>99,13 %</b></td><td><b>97,11 %</b></td></tr>
+</table></div>
+<span class="ref" data-k="n:06-cnn__cnn:21"></span><span class="ref" data-k="n:06-cnn__cnn:23"></span><span class="ref" data-k="n:06-cnn__cnn:34"></span><span class="ref" data-k="n:06-cnn__cnn:35"></span><span class="ref" data-k="n:06-cnn__cnn:24"></span><span class="ref" data-k="n:06-cnn__cnn:36"></span>
+<p>Pomoćna funkcija <code>plot_history</code> crta gubitak i točnost naspram epohe. CNN je nacrtan punim crtama, a FC mreža iscrtkanim. Učenje je plavo, a validacija narančasta. <span class="ref" data-k="n:06-cnn__cnn:37"></span><span class="ref" data-k="n:06-cnn__cnn:38"></span> Na slici validacijske krivulje CNN-a cijelo vrijeme ostaju bolje od FC krivulja. Validacijski gubitak CNN-a smiruje se blizu 0,04. Validacijski gubitak FC mreže do epohe 2 pada na oko 0,12, a zatim ostaje oko 0,11 do 0,13. Validacijska točnost FC mreže ostaje ravna blizu 0,97. CNN doseže oko 0,99. Gubitak FC mreže na skupu za učenje i dalje pada, a validacijski ne. To je slika prenaučenosti. <span class="ref" data-k="n:06-cnn__cnn:38"></span> Nacrtane vrijednosti epohe 1 na skupu za učenje razlikuju se od vrijednosti epohe 1 u zapisima. Na slici gubitak počinje niže. Na primjer, CNN počinje oko 0,33 na slici, naspram 0,7011 u zapisu. Od epohe 2 nadalje vrijednosti se slažu. <span class="ref" data-k="n:06-cnn__cnn:38"></span><span class="ref" data-k="n:06-cnn__cnn:23"></span></p>
+<div class="callout"><p><b>Ključna ideja:</b> uz jednak broj parametara (oko 69 tisuća) CNN generalizira jasno bolje od guste mreže. Testna točnost iznosi 99,13 % naspram 97,11 %. Razlog su lokalna receptivna polja i dijeljenje težina, <span class="own-text">jer CNN koristi prostornu strukturu slika</span><span class="own-tag">vlastito objašnjenje</span>. <span class="ref" data-k="n:06-cnn__cnn:8"></span><span class="ref" data-k="n:06-cnn__cnn:24"></span><span class="ref" data-k="n:06-cnn__cnn:36"></span></p></div>
+
+<h3>LeNet na skupu CIFAR-10</h3>
+<p>Bilježnica primjenjuje CNN iz prethodnog odjeljka na skup CIFAR-10.</p>
+<p>Bilježnica učitava CIFAR-10 i prikazuje 20 nasumičnih slika za učenje s oznakama. Zatim gradi CNN tipa <b>LeNet</b>, vrednuje ga na testnom skupu i prikazuje 20 nasumičnih pogrešno klasificiranih primjera. <span class="ref" data-k="n:06-cnn__DrazenBaric_Vj06:2"></span><span class="ref" data-k="n:06-cnn__DrazenBaric_Vj06:4"></span><span class="ref" data-k="n:06-cnn__DrazenBaric_Vj06:6"></span><span class="ref" data-k="n:06-cnn__DrazenBaric_Vj06:8"></span></p>
+
+<h4>Istraživanje podataka</h4>
+<p>CIFAR-10 ima 10 klasa RGB slika veličine 32x32. Bilježnica ga učitava i spljošćuje polja oznaka pomoću <code>ravel()</code>. Piksele skalira na [0, 1]. Definira i hrvatske nazive klasa (avion, auto, ptica, mačka, jelen, pas, žaba, konj, brod, kamion). Nasumičan uzorak od 20 slika (sa zadanim sjemenom) prikazan je u mreži 4x5, s klasom kao naslovom. <span class="ref" data-k="n:06-cnn__DrazenBaric_Vj06:3"></span></p>
+<pre><code>(X_train, y_train), (X_test, y_test) = tf.keras.datasets.cifar10.load_data()
+y_train, y_test = y_train.ravel(), y_test.ravel()
+X_train = X_train.astype('float32') / 255.</code></pre>
+<span class="ref" data-k="n:06-cnn__DrazenBaric_Vj06:3"></span>
+<p>Slika prikazuje sitne slike niske razlučivosti u boji. Uzorak pokriva 9 od 10 klasa, bez žabe. Uključuje nekoliko ptica, automobila i pasa. <span class="ref" data-k="n:06-cnn__DrazenBaric_Vj06:3"></span> Oznake se moraju spljoštiti jer ih Keras vraća oblika (N, 1), a rijetki gubitak (sparse) očekuje (N,). <span class="own-tag">vlastito objašnjenje</span></p>
+
+<h4>LeNet-5</h4>
+<pre><code>model = tf.keras.models.Sequential([
+    tf.keras.Input(shape=(32, 32, 3)),
+    Conv2D(6, kernel_size=(5, 5), activation='relu'),
+    AveragePooling2D(pool_size=(2, 2)),
+    Conv2D(16, kernel_size=(5, 5), activation='relu'),
+    AveragePooling2D(pool_size=(2, 2)),
+    Flatten(),
+    Dense(120, activation='relu'),
+    Dense(84, activation='relu'),
+    Dense(10, activation='softmax')])
+model.compile(loss='sparse_categorical_crossentropy', optimizer='adam', metrics=['accuracy'])</code></pre>
+<span class="ref" data-k="n:06-cnn__DrazenBaric_Vj06:5"></span>
+<div class="tw"><table>
+<tr><th>Sloj</th><th>Oblik izlaza</th><th>Parametri</th></tr>
+<tr><td>Conv2D(6, 5x5)</td><td>(28, 28, 6)</td><td>456</td></tr>
+<tr><td>AveragePooling 2x2</td><td>(14, 14, 6)</td><td>0</td></tr>
+<tr><td>Conv2D(16, 5x5)</td><td>(10, 10, 16)</td><td>2.416</td></tr>
+<tr><td>AveragePooling 2x2</td><td>(5, 5, 16)</td><td>0</td></tr>
+<tr><td>Flatten</td><td>(400)</td><td>0</td></tr>
+<tr><td>Dense(120)</td><td>(120)</td><td>48.120</td></tr>
+<tr><td>Dense(84)</td><td>(84)</td><td>10.164</td></tr>
+<tr><td>Dense(10)</td><td>(10)</td><td>850</td></tr>
+<tr><td><b>Ukupno</b></td><td></td><td><b>62.006</b></td></tr>
+</table></div>
+<span class="ref" data-k="n:06-cnn__DrazenBaric_Vj06:5"></span>
+<p>Provjera brojeva: conv1 \(5\cdot5\cdot3\cdot6+6=456\) (ulaz ima 3 kanala, za razliku od MNIST-a), conv2 \(5\cdot5\cdot6\cdot16+16=2{,}416\), dense1 \(400\cdot120+120=48{,}120\). Konvolucije ne koriste nadopunu. Zato prostorna veličina ide 32, 28, 14, 10, 5. <span class="ref" data-k="n:06-cnn__DrazenBaric_Vj06:5"></span> Izvorni LeNet koristio je ulaz u sivim tonovima i aktivacije tanh/sigmoid. Ova inačica koristi RGB ulaz i ReLU. <span class="own-tag">vlastito objašnjenje</span></p>
+<p>Učenje: 15 epoha, veličina mini-skupine 64 i 20 % za validaciju (625 koraka po epohi, sjeme 7). <span class="ref" data-k="n:06-cnn__DrazenBaric_Vj06:5"></span></p>
+<div class="tw"><table>
+<tr><th>Epoha</th><th>točnost (učenje)</th><th>gubitak (učenje)</th><th>točnost (val.)</th><th>gubitak (val.)</th></tr>
+<tr><td>1</td><td>0,3443</td><td>1,7993</td><td>0,4150</td><td>1,6270</td></tr>
+<tr><td>5</td><td>0,5614</td><td>1,2408</td><td>0,5490</td><td>1,2802</td></tr>
+<tr><td>10</td><td>0,6365</td><td>1,0280</td><td>0,5701</td><td>1,2126</td></tr>
+<tr><td>15</td><td>0,6836</td><td>0,9019</td><td>0,5769</td><td>1,2520</td></tr>
+</table></div>
+<span class="ref" data-k="n:06-cnn__DrazenBaric_Vj06:5"></span>
+<p>Čitanje zapisa: točnost na skupu za učenje stalno raste do 68,4 %, ali validacijska točnost stagnira blizu 57 %. Validacijski gubitak doseže minimum u epohi 10 (1,2126). Zatim raste do 1,2520, dok gubitak na skupu za učenje i dalje pada. Mreža se stoga prenauči nakon otprilike epohe 10. Prirodna rješenja bila bi rano zaustavljanje, regularizacija ili povećanje skupa podataka (augmentacija). Bilježnica ih ne primjenjuje. <span class="ref" data-k="n:06-cnn__DrazenBaric_Vj06:5"></span></p>
+
+<h4>Testno vrednovanje i pogreške</h4>
+<p>Testna točnost je <b>57,04 %</b>. To znači da je 4.296 od 10.000 testnih slika pogrešno klasificirano. <span class="ref" data-k="n:06-cnn__DrazenBaric_Vj06:7"></span><span class="ref" data-k="n:06-cnn__DrazenBaric_Vj06:9"></span></p>
+<pre><code>y_hat = model.predict(X_test, verbose=0).argmax(axis=1)
+pogresni = np.where(y_hat != y_test)[0]</code></pre>
+<span class="ref" data-k="n:06-cnn__DrazenBaric_Vj06:9"></span>
+<p>Slika prikazuje 20 nasumičnih pogrešaka. Naslovi glase "predviđeno: X" i "(točno: Y)" u dva retka, prvo predviđeno, a drugo točno. Primjeri: avion predviđen za kamion, mačka za kamion, ptica za psa, brod za auto i ptica za jelena. Mnoge pogreške uključuju vizualno slične klase (mačka/pas, jelen/konj, kamion/auto, ptica/avion) ili male objekte slabog kontrasta pri razlučivosti 32x32. <span class="ref" data-k="n:06-cnn__DrazenBaric_Vj06:9"></span> Bilježnica ne sadrži pisanu analizu. <span class="ref" data-k="n:06-cnn__DrazenBaric_Vj06:9"></span></p>
+
+<h4>Što naučiti</h4>
+<ul>
+<li>Mreža s konvolucijom, sažimanjem i gustim slojevima postiže 99,13 % na skupu MNIST. S LeNet-5 mrežom od oko 62 tisuće parametara (prosječno sažimanje, širi gusti slojevi, RGB ulaz) na skupu CIFAR-10 postiže samo 57,04 %. Prirodne slike u boji sa zagušenom pozadinom mnogo su teže od centriranih znamenki. <span class="ref" data-k="n:06-cnn__cnn:24"></span><span class="ref" data-k="n:06-cnn__DrazenBaric_Vj06:7"></span> <span class="own-tag">vlastito objašnjenje</span> To motivira dublje mreže, regularizaciju i augmentaciju.</li>
+<li>Pratite validacijske krivulje, a ne krivulje učenja. Minimum validacijskog gubitka u epohi 10 označava točku od koje daljnje učenje šteti. <span class="ref" data-k="n:06-cnn__DrazenBaric_Vj06:5"></span></li>
+<li>U izlazu ćelije s uvozima riješene bilježnice vidi se greška nekompatibilnosti NumPy 1.x i 2.x. Kasnije ćelije rade bez problema. Fiksiranje inačice <code>numpy&lt;2</code> riješilo bi problem. <span class="ref" data-k="n:06-cnn__DrazenBaric_Vj06:1"></span></li>
+</ul>
+</section>
+
+<section class="chapter src-index" id="sources"><h2>Popis izvora</h2>
+<p class="lede">Sve putanje odnose se na korijen repozitorija. Transkripcije je izvukao Haiku, a provjerila su ih dva neovisna Haiku suca (potpunost i točnost).</p>
+<div class="tw"><table><tr><th>Izvor</th><th>Putanja u repozitoriju</th><th>Transkripcija</th><th>Navedeno</th></tr><tr><td>Predavanje 1 (40 slajdova)</td><td>theory/sources/pdf/p01.pdf · theory/sources/slides/p01/s-NN.png</td><td>theory/lectures/p01.md</td><td>81</td></tr><tr><td>Predavanje 2 (42 slajdova)</td><td>theory/sources/pdf/p02.pdf · theory/sources/slides/p02/s-NN.png</td><td>theory/lectures/p02.md</td><td>65</td></tr><tr><td>Predavanje 3 (36 slajdova)</td><td>theory/sources/pdf/p03.pdf · theory/sources/slides/p03/s-NN.png</td><td>theory/lectures/p03.md</td><td>69</td></tr><tr><td>Predavanje 4 (46 slajdova)</td><td>theory/sources/pdf/p04.pdf · theory/sources/slides/p04/s-NN.png</td><td>theory/lectures/p04.md</td><td>59</td></tr><tr><td>Perceptron (predložak i rješenje)</td><td>exercises/02-perceptron/perceptron.ipynb · slike: theory/sources/notebook-figures/02-perceptron__perceptron/</td><td>theory/notebooks/02-perceptron__perceptron.md</td><td>54</td></tr><tr><td>Unaprijedna mreža (rješenje)</td><td>exercises/03-feedforward/DrazenBaric_Vj03.ipynb · slike: theory/sources/notebook-figures/03-feedforward__DrazenBaric_Vj03/</td><td>theory/notebooks/03-feedforward__DrazenBaric_Vj03.md</td><td>15</td></tr><tr><td>Unaprijedna mreža (predložak)</td><td>exercises/03-feedforward/feedforward.ipynb · slike: theory/sources/notebook-figures/03-feedforward__feedforward/</td><td>theory/notebooks/03-feedforward__feedforward.md</td><td>38</td></tr><tr><td>Mreža od nule (rješenje)</td><td>exercises/04-nn-from-scratch/DrazenBaric_Vj04.ipynb · slike: theory/sources/notebook-figures/04-nn-from-scratch__DrazenBaric_Vj04/</td><td>theory/notebooks/04-nn-from-scratch__DrazenBaric_Vj04.md</td><td>20</td></tr><tr><td>Mreža od nule (predložak)</td><td>exercises/04-nn-from-scratch/nn_from_scratch.ipynb</td><td>theory/notebooks/04-nn-from-scratch__nn_from_scratch.md</td><td>58</td></tr><tr><td>Regresija (rješenje)</td><td>exercises/05-regression/DrazenBaric_Vj05.ipynb</td><td>theory/notebooks/05-regression__DrazenBaric_Vj05.md</td><td>13</td></tr><tr><td>Regresija (predložak)</td><td>exercises/05-regression/regression.ipynb · slike: theory/sources/notebook-figures/05-regression__regression/</td><td>theory/notebooks/05-regression__regression.md</td><td>40</td></tr><tr><td>CNN (rješenje)</td><td>exercises/06-cnn/DrazenBaric_Vj06.ipynb · slike: theory/sources/notebook-figures/06-cnn__DrazenBaric_Vj06/</td><td>theory/notebooks/06-cnn__DrazenBaric_Vj06.md</td><td>22</td></tr><tr><td>CNN (predložak)</td><td>exercises/06-cnn/cnn.ipynb · slike: theory/sources/notebook-figures/06-cnn__cnn/</td><td>theory/notebooks/06-cnn__cnn.md</td><td>46</td></tr></table></div>
+</section>
+</main></div>
+<div id="card" hidden role="dialog" aria-label="Izvor"></div>
+<div class="dock" role="toolbar" aria-label="Alati">
+  <button type="button" id="railBtn" aria-controls="rail" aria-expanded="false"><svg class="ico" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2 4h12M2 8h12M2 12h12"/></svg>Kazalo</button>
+  <span class="sep"></span>
+  <button type="button" id="srcBtn" aria-pressed="true" title="Prikaži ili sakrij oznake izvora uz tvrdnje"><svg class="ico" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path class="bm" d="M4 2h8v12l-4-3-4 3z"/><path class="sl" d="M2 14L14 2"/></svg>Izvori</button>
+  <span class="sep"></span>
+  <button type="button" id="theme"><svg class="ico" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8" r="6"/><path d="M8 2a6 6 0 0 1 0 12z" fill="currentColor"/></svg>Tema</button>
+</div>
+<script>
+var DECK={"p01": {"titles": {"1": "ARHITEKTURE NEURONSKIH MREŽA", "2": "Strojno učenje — ponavljanje", "3": "Zašto strojno učenje?", "4": "Duboko učenje", "5": "Duboko učenje u praksi", "6": "Primjer generiranja sintetičkih lica", "7": "Matematički koncepti", "8": "Tri česta pristupa učenju", "9": "Nadzirano učenje", "10": "Nenadzirano učenje", "11": "Parametrijski i neparametrijski modeli", "12": "Parametrijski model — potenciometri", "13": "Jedan ciklus nadziranog učenja", "14": "Nadzirano vs. nenadzirano parametrijsko", "15": "Neparametrijsko učenje — k-NN", "16": "Vratimo se na početak", "17": "Tipovi podataka", "18": "Kako podaci postaju numerički?", "19": "Linearni model kao polazni primjer", "20": "Što znači uvježbati model?", "21": "Regresija", "22": "Linearna regresija — matematički prikaz", "23": "Primjer: trošak goriva", "24": "Klasifikacija", "25": "Binarna klasifikacija", "26": "Podnaučenost i prenaučenost", "27": "Ključno pitanje: generalizacija", "28": "Grupiranje (clustering)", "29": "Evaluacija klasifikatora", "30": "Matrica konfuzije", "31": "Četiri ishoda klasifikacije", "32": "Točnost / Accuracy", "33": "Preciznost i odziv", "34": "Osjetljivost i specifičnost", "35": "F1-mjera", "36": "Kratki zadatak — klasifikacijske metrike", "37": "Live demo — prag klasifikacije", "38": "Što smo ponovili?", "39": "Nastavak: neuronske mreže", "40": "HVALA NA PAŽNJI!"}}, "p02": {"titles": {"1": "ARHITEKTURE NEURONSKIH MREŽA", "2": "Ishodi predavanja", "3": "Biološka inspiracija umjetnog neurona", "4": "Povijesni razvoj perceptrona", "5": "Matematički model perceptrona", "6": "Linearna granica odlučivanja", "7": "XOR kao ograničenje perceptrona", "8": "Građa i izračun umjetnog neurona", "9": "Primjer izračuna jednog neurona", "10": "Interaktivni prikaz umjetnog neurona", "11": "Označavanje parametara sloja", "12": "Organizacija višeslojne mreže", "13": "Mreže kao usmjereni grafovi", "14": "Uloge slojeva u mreži", "15": "Kako nastaju reprezentacije u skrivenim slojevima", "16": "Potpuno povezani sloj: struktura i parametri", "17": "Matematički izračun potpuno povezanog sloja", "18": "Obrada više ulaznih primjera istim slojem", "19": "Zašto su važne dimenzije podataka?", "20": "Početne vrijednosti težina i pomaka", "21": "Odabir početne skale težina", "22": "Više slojeva bez nelinearne aktivacije", "23": "Primjer višeslojne mreže", "24": "Izračun prvog sloja", "25": "Izračun drugog sloja", "26": "Izračun izlaza mreže", "27": "Uloga nelinearnih aktivacijskih funkcija", "28": "Učinak nelinearne aktivacije na izlaz mreže", "29": "Pregled aktivacijskih funkcija", "30": "Koračna aktivacijska funkcija", "31": "ReLU aktivacijska funkcija", "32": "Sigmoid i hiperbolički tangens", "33": "Druge aktivacijske funkcije", "34": "Interaktivni pregled aktivacijskih funkcija", "35": "Izlazni sloj bez dodatne aktivacije", "36": "Izlazna funkcija i vrsta zadatka", "37": "Binarna klasifikacija: jedan izlaz", "38": "Softmax: od izlaznih vrijednosti do udjela", "39": "Softmax: usporedba triju primjera", "40": "Višeklasna i višelabelna klasifikacija", "41": "Tumačenje rezultata softmaxa", "42": "Sažetak: od neurona do slojevite mreže"}}, "p03": {"titles": {"1": "ARHITEKTURE NEURONSKIH MREŽA", "2": "Ishodi predavanja", "3": "Četiri koraka učenja mreže", "4": "Podsjetnik: izračun jednog sloja", "5": "Kako mjerimo pogrešku mreže?", "6": "Primjer klasifikacijskog izlaza", "7": "Križna (unakrsna) entropija", "8": "Gubitak na više primjera", "9": "Točnost i gubitak", "10": "Kako možemo smanjiti gubitak?", "11": "Nagib govori u kojem smjeru smanjujemo gubitak", "12": "Derivacija opisuje malu promjenu gubitka", "13": "Korak gradijentnog spusta", "14": "Interaktivni primjer: gradijent funkcije gubitka", "15": "Mreža ima mnogo težina i pomaka", "16": "Primjer jednog neurona: rezultat i pogreška", "17": "Lančano pravilo: utjecaj težine na gubitak", "18": "Gradijenti u našem neuronu", "19": "Novi parametri i novi gubitak", "20": "Ista veza: izlaz ide naprijed, gradijent unatrag", "21": "Od ulaza do skrivenog neurona A", "22": "Interaktivni primjer: pet faza rada iste mreže", "23": "Izlazni neuroni zajedno određuju gubitak", "24": "Početak povrata: gradijent na izlazima", "25": "Jedna veza: gradijent težine A → C", "26": "Za neuron A postoje dva puta povrata", "27": "Od dva povratna puta do delte A", "28": "Povratne delte u oba skrivena neurona", "29": "Iz delte A dobivamo gradijente ulaznih težina", "30": "Isto pravilo vrijedi za cijeli sloj", "31": "Pregled: jedan prolaz unaprijed i jedan unatrag", "32": "Redoslijed unazadne propagacije", "33": "Automatska diferencijacija u bibliotekama", "34": "Izlazni gradijent ovisi o funkciji gubitka", "35": "Optimizacija nakon računanja gradijenata", "36": "Sažetak"}}, "p04": {"titles": {"1": "ARHITEKTURE NEURONSKIH MREŽA", "2": "Optimizacija parametara neuronske mreže", "3": "Ovisnost funkcije gubitka o težini", "4": "Od unazadne propagacije do optimizatora", "5": "Odabir veličine koraka", "6": "Stopa učenja i gradijent", "7": "Brojčani primjer gradijentnog koraka", "8": "Utjecaj stalne stope učenja", "9": "Šest koraka na krivulji gubitka", "10": "Mali, oscilatorni i preveliki korak", "11": "Veličina koraka", "12": "Eksponencijalno smanjivanje stope", "13": "Stalna i padajuća stopa: težina i gubitak", "14": "Više rasporeda stope učenja", "15": "Treći problem: svi parametri i svi primjeri nisu jednaki", "16": "Gradijent iz skupa primjera", "17": "Zajednički problem: 300 primjera i jedna mreža", "18": "Epoha, mini-skupina i ažuriranje", "19": "Puni gradijentni spust: jedna promjena po epohi", "20": "Stohastički gradijentni spust: jedan primjer po koraku", "21": "Mini-batch: kompromis dvije strategije", "22": "Odabir primjera za jedno ažuriranje", "23": "Varijabilnost gubitka pri različitim skupinama", "24": "Usporedba brzine i troška učenja", "25": "Četvrti problem: gubitak ovisi o mnogim težinama", "26": "Oscilacije gradijentnog spusta u uskoj dolini", "27": "Momentum: zadržavamo dio prethodnog pomaka", "28": "Dva doprinosa čine jedan pomak", "29": "Momentum na istome krajoliku gubitka", "30": "Nesterovljev pristup: gradijent u predviđenoj točki", "31": "Nesterovljeva predviđena točka", "32": "Gradijentni spust, momentum i Nesterov: usporedba", "33": "Prilagodba koraka pojedinim težinama", "34": "Adaptivni optimizatori: uloga povijesti gradijenata", "35": "Adagrad: zapamtimo sve dosadašnje kvadrate gradijenta", "36": "Nedostatak Adagrada: zbroj stalno raste", "37": "RMSprop: ne moramo jednako pamtiti sve korake", "38": "Adadelta: dodatno pamtimo i prethodne pomake", "39": "Adam: kombiniramo dvije informacije iz prošlosti", "40": "Primjer: jednak gradijent, različit korak", "41": "Usporedba optimizatora mora imati jednake uvjete", "42": "Kriteriji izbora optimizatora", "43": "Optimizacija trening-gubitka nije cijela priča", "44": "Dropout: tijekom učenja privremeno isključujemo dio aktivacija", "45": "BatchNorm: obrada aktivacija također mijenja učenje", "46": "Sažetak: metode treniranja čine povezanu cjelinu"}}}, NB={"02-perceptron__perceptron": {"path": "exercises/02-perceptron/perceptron.ipynb", "chip": "Perceptron (predložak i rješenje)", "label": "Perceptron (predložak i rješenje)", "figs": {"38": "theory/sources/notebook-figures/02-perceptron__perceptron/cell38_img4.png", "31": "theory/sources/notebook-figures/02-perceptron__perceptron/cell31_img2.png", "27": "theory/sources/notebook-figures/02-perceptron__perceptron/cell27_img1.png", "37": "theory/sources/notebook-figures/02-perceptron__perceptron/cell37_img3.png"}}, "03-feedforward__DrazenBaric_Vj03": {"path": "exercises/03-feedforward/DrazenBaric_Vj03.ipynb", "chip": "Unaprijedna mreža (rješenje)", "label": "Unaprijedna mreža (rješenje)", "figs": {"11": "theory/sources/notebook-figures/03-feedforward__DrazenBaric_Vj03/cell11_img1.png"}}, "03-feedforward__feedforward": {"path": "exercises/03-feedforward/feedforward.ipynb", "chip": "Unaprijedna mreža (predložak)", "label": "Unaprijedna mreža (predložak)", "figs": {"17": "theory/sources/notebook-figures/03-feedforward__feedforward/cell17_img1.png", "50": "theory/sources/notebook-figures/03-feedforward__feedforward/cell50_img4.png", "19": "theory/sources/notebook-figures/03-feedforward__feedforward/cell19_img2.png", "41": "theory/sources/notebook-figures/03-feedforward__feedforward/cell41_img3.png"}}, "04-nn-from-scratch__DrazenBaric_Vj04": {"path": "exercises/04-nn-from-scratch/DrazenBaric_Vj04.ipynb", "chip": "Mreža od nule (rješenje)", "label": "Mreža od nule (rješenje)", "figs": {"10": "theory/sources/notebook-figures/04-nn-from-scratch__DrazenBaric_Vj04/cell10_img1.png"}}, "04-nn-from-scratch__nn_from_scratch": {"path": "exercises/04-nn-from-scratch/nn_from_scratch.ipynb", "chip": "Mreža od nule (predložak)", "label": "Mreža od nule (predložak)", "figs": {}}, "05-regression__DrazenBaric_Vj05": {"path": "exercises/05-regression/DrazenBaric_Vj05.ipynb", "chip": "Regresija (rješenje)", "label": "Regresija (rješenje)", "figs": {}}, "05-regression__regression": {"path": "exercises/05-regression/regression.ipynb", "chip": "Regresija (predložak)", "label": "Regresija (predložak)", "figs": {"34": "theory/sources/notebook-figures/05-regression__regression/cell34_img3.png", "26": "theory/sources/notebook-figures/05-regression__regression/cell26_img2.png", "12": "theory/sources/notebook-figures/05-regression__regression/cell12_img1.png"}}, "06-cnn__DrazenBaric_Vj06": {"path": "exercises/06-cnn/DrazenBaric_Vj06.ipynb", "chip": "CNN (rješenje)", "label": "CNN (rješenje)", "figs": {"3": "theory/sources/notebook-figures/06-cnn__DrazenBaric_Vj06/cell03_img1.png", "9": "theory/sources/notebook-figures/06-cnn__DrazenBaric_Vj06/cell09_img2.png"}}, "06-cnn__cnn": {"path": "exercises/06-cnn/cnn.ipynb", "chip": "CNN (predložak)", "label": "CNN (predložak)", "figs": {"38": "theory/sources/notebook-figures/06-cnn__cnn/cell38_img2.png", "31": "theory/sources/notebook-figures/06-cnn__cnn/cell31_img1.png"}}};
+function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
+var dn=function(p){return parseInt(p.slice(1),10)};
+/* spoji uzastopne oznake u jednu */
+(function(){var refs=[].slice.call(document.querySelectorAll('.ref[data-k]')),done=new Set();
+  refs.forEach(function(r){if(done.has(r))return;var run=[r],n=r;
+    for(;;){var s=n.nextSibling;while(s&&s.nodeType===3&&!s.textContent.trim())s=s.nextSibling;
+      if(s&&s.nodeType===1&&s.classList.contains('ref')&&s.hasAttribute('data-k')){run.push(s);n=s}else break}
+    run.forEach(function(x){done.add(x)});
+    r.setAttribute('data-keys',run.map(function(x){return x.getAttribute('data-k')}).join(','));
+    run.slice(1).forEach(function(x){x.remove()})})})();
+function label(keys){var P=keys.map(function(k){return k.split(':')}),f=P[0];
+  var same=P.every(function(p){return p[0]===f[0]&&p[1]===f[1]});
+  var nums=P.map(function(p){return parseInt(p[2],10)});
+  var shown=nums.length>4?nums.slice(0,3).join(', ')+' i još '+(nums.length-3):nums.join(', ');
+  if(!same)return keys.length+' izvora';
+  if(f[0]==='s')return 'Pred. '+dn(f[1])+' · '+(nums.length>1?'sl. ':'sl. ')+shown;
+  var n=NB[f[1]];return (n?n.chip:'Bilježnica')+' · ćel. '+shown}
+document.querySelectorAll('.ref[data-keys]').forEach(function(r){
+  var keys=r.getAttribute('data-keys').split(',');r.tabIndex=0;r.setAttribute('role','button');
+  if(keys[0].charAt(0)==='n')r.classList.add('nb');r.textContent=label(keys)});
+var card=document.getElementById('card'),cur=null;
+function row(k,v){var d=el('div','row');d.appendChild(el('span','k',k));d.appendChild(el('span','v',v));var b=el('button',null,'Kopiraj');b.type='button';
+  b.onclick=function(e){e.stopPropagation();try{navigator.clipboard.writeText(v).then(function(){b.textContent='Kopirano'},function(){b.textContent='Označi'})}catch(x){b.textContent='Označi'}};d.appendChild(b);return d}
+function item(k){var p=k.split(':'),it=el('div','it');
+  if(p[0]==='s'){var d=DECK[p[1]],n=parseInt(p[2],10),nn=('0'+n).slice(-2);
+    it.appendChild(el('h5',null,'Predavanje '+dn(p[1])+' · slajd '+n+(d&&d.titles[n]?' · '+d.titles[n]:'')));
+    it.appendChild(row('Slika slajda','theory/sources/slides/'+p[1]+'/s-'+nn+'.png'));
+    it.appendChild(row('PDF (str. '+n+')','theory/sources/pdf/'+p[1]+'.pdf'));
+    it.appendChild(row('Transkripcija','theory/lectures/'+p[1]+'.md  (## Slide '+nn+')'));
+  }else{var n=NB[p[1]],c=parseInt(p[2],10),cc=('0'+c).slice(-2);
+    it.appendChild(el('h5',null,(n?n.label:p[1])+' · ćelija '+c));
+    it.appendChild(row('Bilježnica',n?n.path:p[1]));
+    it.appendChild(row('Transkripcija','theory/notebooks/'+p[1]+'.md  (## Cell '+cc+')'));
+    if(n&&n.figs&&n.figs[c])it.appendChild(row('Slika izlaza',n.figs[c]))}
+  return it}
+function show(r){card.textContent='';r.getAttribute('data-keys').split(',').forEach(function(k){card.appendChild(item(k))});
+  card.hidden=false;var b=r.getBoundingClientRect(),w=card.offsetWidth,h=card.offsetHeight;
+  var x=Math.max(8,Math.min(b.left,innerWidth-w-8)),y=b.bottom+8;if(y+h>innerHeight-8)y=Math.max(8,b.top-h-8);
+  card.style.left=x+'px';card.style.top=y+'px';if(cur)cur.classList.remove('open');cur=r;r.classList.add('open')}
+function hide(){card.hidden=true;if(cur)cur.classList.remove('open')}
+document.addEventListener('click',function(e){var r=e.target.closest&&e.target.closest('.ref[data-keys]');
+  if(r){if(cur===r&&!card.hidden){hide();return}show(r);return}if(!card.contains(e.target))hide()});
+document.addEventListener('keydown',function(e){if(e.key==='Escape')hide();
+  if((e.key==='Enter'||e.key===' ')&&e.target.classList&&e.target.classList.contains('ref')){e.preventDefault();e.target.click()}});
+/* kazalo */
+var rail=document.getElementById('railBody'),railNav=document.getElementById('rail'),toc=document.getElementById('toc'),links=[],groups={};
+document.querySelectorAll('section.chapter').forEach(function(s,i){
+  var h=s.querySelector('h2');if(!h)return;var isSrc=s.id==='sources';
+  var a=el('a','ch',h.textContent);a.href='#'+s.id;a.dataset.t=s.id;rail.appendChild(a);links.push(a);
+  if(!isSrc){var li=el('li'),t=el('a');t.href='#'+s.id;t.appendChild(el('span',null,h.textContent));li.appendChild(t);toc.appendChild(li)}
+  var g=el('div','grp');g.id='g-'+s.id;rail.appendChild(g);groups[s.id]=g;
+  s.querySelectorAll('h3').forEach(function(t,j){if(!t.id)t.id=s.id+'-s'+j;var b=el('a','sec',t.textContent);b.href='#'+t.id;b.dataset.t=t.id;g.appendChild(b);links.push(b)})});
+var heads=links.map(function(a){return document.getElementById(a.dataset.t)}),tick=false;
+function upd(){tick=false;var dh=document.documentElement,mx=dh.scrollHeight-innerHeight;document.getElementById('bar').style.width=(mx>0?Math.min(100,scrollY/mx*100):0)+'%';
+  var idx=0;for(var i=0;i<heads.length;i++){if(heads[i]&&heads[i].getBoundingClientRect().top<innerHeight*0.3)idx=i}
+  var chap=null;for(var j=idx;j>=0;j--){if(links[j].classList.contains('ch')){chap=links[j].dataset.t;break}}
+  Object.keys(groups).forEach(function(k){groups[k].classList.toggle('open',k===chap)});
+  links.forEach(function(a,i){a.classList.toggle('on',i===idx)})}
+addEventListener('scroll',function(){if(!tick){tick=true;requestAnimationFrame(upd)}},{passive:true});
+/* kontrole */
+var B=document.body,rb=document.getElementById('railBtn');
+function setRail(on){B.classList.toggle('rail-on',on);rb.setAttribute('aria-expanded',on);if(on)upd()}
+rb.onclick=function(e){e.stopPropagation();setRail(!B.classList.contains('rail-on'))};
+document.getElementById('railX').onclick=function(){setRail(false)};
+railNav.addEventListener('click',function(e){if(e.target.closest('a'))setRail(false)});
+document.addEventListener('click',function(e){if(B.classList.contains('rail-on')&&!railNav.contains(e.target))setRail(false)});
+document.addEventListener('keydown',function(e){if(e.key==='Escape')setRail(false)});
+var sb=document.getElementById('srcBtn');
+function setSrc(on,save){B.classList.toggle('no-src',!on);sb.setAttribute('aria-pressed',on);hide();if(save){try{localStorage.setItem('nnSrc2',on?'1':'0')}catch(e){}}}
+sb.onclick=function(){setSrc(B.classList.contains('no-src'),true)};
+var srcOn=true;try{srcOn=localStorage.getItem('nnSrc2')!=='0'}catch(e){}
+setSrc(srcOn,false);
+try{var T=localStorage.getItem('nnTheme');if(T)document.documentElement.setAttribute('data-theme',T)}catch(e){}
+document.getElementById('theme').onclick=function(){var d=document.documentElement,c=d.getAttribute('data-theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'),n=c==='dark'?'light':'dark';d.setAttribute('data-theme',n);try{localStorage.setItem('nnTheme',n)}catch(e){}};
+upd();
+</script>
