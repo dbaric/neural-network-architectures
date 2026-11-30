@@ -1,0 +1,1228 @@
+<title>Neural Network Architectures Study Guide</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: fixed chapter rail left, reading column right; citations are chips that open a source-path card. */
+:root{
+  --bg:#f6f7f9; --panel:#ffffff; --fg:#1b2230; --muted:#5c6779; --line:#dfe3ea;
+  --accent:#1f5fd1; --accent-soft:#e6eefc; --warn:#a4570a; --warn-soft:#fdf1e1; --code:#eef1f6;
+  --chip:#e9edf5; --chip-fg:#2c3a55; --nb:#e3f3ea; --nb-fg:#17603a;
+  --font:'Inter',system-ui,sans-serif; --head:'Space Grotesk','Inter',system-ui,sans-serif; --mono:'JetBrains Mono',ui-monospace,Menlo,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#12161d; --panel:#1a202b; --fg:#e6e9ef; --muted:#9aa5b8; --line:#2b3342;
+  --accent:#7ea8ff; --accent-soft:#1f2c47; --warn:#f0b36a; --warn-soft:#3a2d18; --code:#232b39;
+  --chip:#2a3447; --chip-fg:#cfd8ea; --nb:#1d3a2b; --nb-fg:#8fd7ae; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#12161d; --panel:#1a202b; --fg:#e6e9ef; --muted:#9aa5b8; --line:#2b3342;
+  --accent:#7ea8ff; --accent-soft:#1f2c47; --warn:#f0b36a; --warn-soft:#3a2d18; --code:#232b39;
+  --chip:#2a3447; --chip-fg:#cfd8ea; --nb:#1d3a2b; --nb-fg:#8fd7ae; color-scheme:dark}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--fg);font-family:var(--font);font-size:16px;line-height:1.65;margin:0;
+  padding-block:0;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.shell{display:grid;grid-template-columns:260px minmax(0,1fr);gap:40px;max-width:1180px;margin:0 auto}
+nav.rail{position:sticky;top:0;align-self:start;max-height:100vh;overflow:auto;padding:28px 0}
+nav.rail .brand{font-family:var(--head);font-weight:700;font-size:15px;line-height:1.3;margin-bottom:4px}
+nav.rail .sub{color:var(--muted);font-size:12.5px;margin-bottom:18px}
+nav.rail a{display:block;color:var(--muted);text-decoration:none;font-size:13.5px;padding:3px 0 3px 10px;border-left:2px solid transparent}
+nav.rail a.ch{color:var(--fg);font-weight:600;margin-top:12px;font-size:14px}
+nav.rail a:hover,nav.rail a.on{color:var(--accent);border-left-color:var(--accent)}
+main{min-width:0;padding:28px 0 80px;max-width:760px}
+header.top{border-bottom:1px solid var(--line);padding-bottom:22px;margin-bottom:8px}
+header.top h1{font-family:var(--head);font-size:2.1rem;line-height:1.15;margin:0 0 10px;text-wrap:balance}
+header.top p{margin:0;color:var(--muted)}
+.howto{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px 16px;margin:18px 0;font-size:14px}
+.howto code{font-family:var(--mono);font-size:12.5px}
+section.chapter{padding-top:36px}
+section.chapter>h2{font-family:var(--head);font-size:1.6rem;margin:0 0 8px;text-wrap:balance;border-bottom:1px solid var(--line);padding-bottom:10px}
+.lede{font-size:1.05rem;color:var(--muted)}
+h3{font-family:var(--head);font-size:1.2rem;margin:34px 0 6px;text-wrap:balance}
+h4{font-family:var(--head);font-size:1rem;margin:22px 0 4px}
+p,li{overflow-wrap:anywhere}
+li{margin:4px 0}
+.callout{background:var(--accent-soft);border-radius:8px;padding:10px 16px;margin:16px 0}
+table{border-collapse:collapse;font-size:14.5px;margin:12px 0;display:block;overflow-x:auto;max-width:100%}
+th,td{border:1px solid var(--line);padding:6px 10px;text-align:left;vertical-align:top}
+th{background:var(--code)}
+pre{background:var(--code);border-radius:8px;padding:12px 14px;overflow-x:auto;font-size:13px;line-height:1.5}
+code{font-family:var(--mono);font-size:.9em;background:var(--code);padding:1px 4px;border-radius:4px}
+pre code{background:none;padding:0}
+mjx-container{max-width:100%;overflow-x:auto;overflow-y:hidden}
+.own{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--warn);background:var(--warn-soft);border-radius:4px;padding:1px 6px;white-space:nowrap}
+.ref{display:inline-block;font-family:var(--mono);font-size:11px;line-height:1.5;background:var(--chip);color:var(--chip-fg);border-radius:10px;padding:0 7px;margin:0 2px;cursor:pointer;vertical-align:baseline;border:1px solid transparent;white-space:nowrap}
+.ref.nb{background:var(--nb);color:var(--nb-fg)}
+.ref:hover,.ref:focus-visible,.ref.open{border-color:var(--accent);outline:none}
+#card{position:fixed;z-index:50;background:var(--panel);color:var(--fg);border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 30px rgba(0,0,0,.25);padding:12px 14px;width:min(440px,calc(100vw - 32px));font-size:13px;line-height:1.45}
+#card[hidden]{display:none}
+#card h5{margin:0 0 6px;font-family:var(--head);font-size:13px}
+#card .row{display:flex;gap:8px;align-items:flex-start;margin:6px 0}
+#card .k{color:var(--muted);width:92px;flex:none;font-size:12px}
+#card .v{font-family:var(--mono);font-size:11.5px;word-break:break-all;flex:1;min-width:0}
+#card button{font:inherit;font-size:11.5px;border:1px solid var(--line);background:var(--bg);color:var(--fg);border-radius:6px;padding:2px 8px;cursor:pointer;flex:none}
+#card button:focus-visible,.ref:focus-visible{outline:2px solid var(--accent)}
+.src-index table{font-size:13px}
+.src-index td:first-child{font-family:var(--mono);font-size:12px;white-space:nowrap}
+.theme{position:fixed;right:max(12px,env(safe-area-inset-right,0px));bottom:12px;z-index:20;font:inherit;font-size:12px;border:1px solid var(--line);background:var(--panel);color:var(--fg);border-radius:16px;padding:4px 12px;cursor:pointer}
+@media (max-width:860px){.shell{grid-template-columns:minmax(0,1fr);gap:0}
+  nav.rail{position:static;max-height:none;padding:18px 0 0;border-bottom:1px solid var(--line)}
+  nav.rail a:not(.ch){display:none} nav.rail a.ch{margin-top:2px;display:inline-block;padding:2px 10px 2px 0;border-left:0}}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style>
+<script>window.MathJax={tex:{inlineMath:[['\\(','\\)']],displayMath:[['\\[','\\]']]},svg:{fontCache:'global'}};</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/3.2.2/es5/tex-svg.min.js" async></script>
+
+<div class="shell">
+<nav class="rail" id="rail" aria-label="Chapters"></nav>
+<main>
+<header class="top">
+<h1>Neural Network Architectures: Study Guide</h1>
+<p>Built from four lecture decks (p01–p04) and nine exercise notebooks (the course templates and the solved versions). Every claim carries a citation chip.</p>
+</header>
+<div class="howto"><b>Reading the citations.</b> <span class="ref">p02 · s17</span> is slide 17 of deck p02; <span class="ref nb">nb · feedforward · c8</span> is cell 8 of a notebook. Tap a chip to see the repository paths: the original slide image or notebook, the PDF page, and the transcription it was checked against. <span class="own">own explanation</span> marks a short teaching aid that is not from the sources.</div>
+<section id="ch1" class="chapter">
+<h2>Machine-learning foundations</h2>
+<p class="lede">Machine learning (<i>strojno učenje</i>) gives computers the ability to learn patterns from data instead of having every rule programmed by hand. This chapter revisits the vocabulary that the rest of the course builds on: kinds of learning, parametric versus non-parametric models, data representation, the linear model, regression, classification, generalisation, clustering and the metrics used to judge a classifier. <span class="ref" data-k="s:p01:02"></span><span class="ref" data-k="s:p01:08"></span><span class="ref" data-k="s:p01:11"></span><span class="ref" data-k="s:p01:17"></span><span class="ref" data-k="s:p01:19"></span><span class="ref" data-k="s:p01:24"></span><span class="ref" data-k="s:p01:28"></span><span class="ref" data-k="s:p01:29"></span><span class="ref" data-k="s:p01:38"></span></p>
+
+<h3>What machine learning is and when it helps</h3>
+<p>The classical idea (a paraphrase of Arthur Samuel) is to give computers the ability to learn without explicitly programming every rule. The pipeline is data, then model learning, then prediction: we learn patterns from data that help us make predictions on new examples. <span class="ref" data-k="s:p01:02"></span></p>
+<p>ML helps when:</p>
+<ul>
+<li>it is hard to write complete rules by hand; <span class="ref" data-k="s:p01:03"></span></li>
+<li>the data contain useful patterns; <span class="ref" data-k="s:p01:03"></span></li>
+<li>we want generalisation (<i>generalizacija</i>) to new cases. <span class="ref" data-k="s:p01:03"></span></li>
+</ul>
+<p>What is <b>not</b> guaranteed: automatically higher accuracy, faster execution in all situations, or a good result without good data. <span class="ref" data-k="s:p01:03"></span></p>
+<div class="callout"><p><b>Key idea.</b> The goal is not merely to memorise examples but to perform well on data the model has never seen. <span class="ref" data-k="s:p01:03"></span><span class="ref" data-k="s:p01:16"></span></p></div>
+
+<h3>Deep learning in context</h3>
+<p>Deep learning (<i>duboko učenje</i>) is a subset of machine learning. It uses several successive representation layers and learns features automatically from data. It usually has a large number of parameters, but that number is not its definition. <span class="ref" data-k="s:p01:04"></span></p>
+<p>Typical application areas are computer vision, speech, language processing and content generation. <span class="ref" data-k="s:p01:04"></span> In practice it covers generating variants (images and design), transformations (style, reconstruction) and recognition (objects and patterns). <span class="ref" data-k="s:p01:05"></span></p>
+<p>A generative model learns statistical patterns from data and creates new examples from the learned distribution. A generated result is not necessarily a copy of a training example; the lecture illustrates this with synthetic faces and asks whether one can tell from an image that a person is real. <span class="ref" data-k="s:p01:06"></span></p>
+<p>The mathematics the course relies on: linear algebra (scalar, vector, matrix, tensor and data shape, linear transformations, spaces and dimensions) and probability and statistics (distributions and expectation, variance and standard deviation, correlation, estimation and uncertainty). <span class="ref" data-k="s:p01:07"></span></p>
+
+<h3>Three approaches to learning</h3>
+<table>
+<tr><th>Approach</th><th>What the data look like</th><th>Goal</th></tr>
+<tr><td>Supervised (<i>nadzirano</i>)</td><td>pairs \((x, y)\): inputs and target labels or values</td><td>predict \(y\) from \(x\)</td></tr>
+<tr><td>Unsupervised (<i>nenadzirano</i>)</td><td>only \(x\)</td><td>find structure without given target labels</td></tr>
+<tr><td>Reinforcement (<i>potkrepljeno</i>)</td><td>state, then action</td><td>an agent learns decisions from feedback and reward</td></tr>
+</table>
+<span class="ref" data-k="s:p01:08"></span>
+<h4>Supervised learning</h4>
+<p>Input features \(x\) go into a model \(f_\theta\), which outputs a prediction \(\hat y\). The prediction is compared with the target value \(y\). Learning means reducing the loss (<i>gubitak</i>) between the prediction and the target. <span class="ref" data-k="s:p01:09"></span></p>
+<h4>Unsupervised learning</h4>
+<p>We ask: are there natural groups, which representations are important, which patterns repeat? A typical example is grouping without class labels. <span class="ref" data-k="s:p01:10"></span></p>
+<div class="callout"><p><b>Key idea.</b> Both supervised and unsupervised approaches can have parameters. What separates them is the availability of target labels, not the existence of parameters. <span class="ref" data-k="s:p01:14"></span></p></div>
+
+<h3>Parametric and non-parametric models</h3>
+<p><b>Parametric</b> models have an architecture that fixes the number of parameters in advance; the count does not grow just because we add more examples. Examples: linear regression and neural networks. <span class="ref" data-k="s:p01:11"></span></p>
+<p><b>Non-parametric</b> models can grow in complexity with the data. This does not mean "without parameters". Example: k nearest neighbours (k-NN). <span class="ref" data-k="s:p01:11"></span></p>
+<p>The lecture's picture of a parametric model is a row of potentiometers (dials) W\(_1\) to W\(_4\): training means adjusting the model's parameters. <span class="ref" data-k="s:p01:12"></span></p>
+<h4>One cycle of supervised learning</h4>
+<ol>
+<li>The model makes a prediction. <span class="ref" data-k="s:p01:13"></span></li>
+<li>We compare it with the actual outcome. <span class="ref" data-k="s:p01:13"></span></li>
+<li>We compute the loss and adjust the parameters. <span class="ref" data-k="s:p01:13"></span></li>
+</ol>
+<p>Worked example from the slide: the model predicts 98 % while the actual outcome is 0 %. That is a large error. How the loss is defined depends on the task. <span class="ref" data-k="s:p01:13"></span></p>
+<p>In the unsupervised parametric case we learn parameters of the data's structure, for example cluster centres or distribution parameters. In the supervised case the parameters are adjusted so the model predicts better. <span class="ref" data-k="s:p01:14"></span></p>
+<h4>k-NN</h4>
+<p>The nearest-neighbour idea: store labelled examples; for a new example look for the most similar stored ones; the neighbours vote to determine the class. The new observation is classified by its neighbours. <span class="ref" data-k="s:p01:15"></span></p>
+<div class="callout"><p><b>Pitfall.</b> "Non-parametric" does not mean the model has no parameters. <span class="ref" data-k="s:p01:11"></span> <span class="own">Here the stored examples themselves are the model, so it grows with the data.</span></p></div>
+
+<h3>Data types and numerical representation</h3>
+<p>Data come as structured (tables and records), semi-structured (JSON / XML) or unstructured (images, speech, text). Algorithms need a numerical representation; the original data need not be tabular. <span class="ref" data-k="s:p01:17"></span></p>
+<ul>
+<li>An image becomes a tensor, for example height \(\times\) width \(\times\) channels. <span class="ref" data-k="s:p01:18"></span></li>
+<li>Text becomes tokens and then numbers: the tokens <code>neuronske</code>, <code>mreže</code>, <code>uče</code> map to <code>814</code>, <code>237</code>, <code>91</code>. <span class="ref" data-k="s:p01:18"></span></li>
+</ul>
+<p>The representation is what makes computation possible. <span class="ref" data-k="s:p01:18"></span></p>
+<p>Data are to machine learning what experience is to people, but the model must learn to <i>generalise</i>; memorising training examples alone is not a good enough result. <span class="ref" data-k="s:p01:16"></span></p>
+
+<h3>The linear model and what "training" means</h3>
+<p>The starting example of a linear model is</p>
+\[ A \cdot w \approx b, \]
+<p>where \(A\) holds the input features, \(w\) the parameters and \(b\) the target values. <span class="ref" data-k="s:p01:19"></span></p>
+<p>Training a model means finding parameters that give good predictions. The loop is: prediction \(\hat y\), then loss function \(L\), then update of \(\theta\):</p>
+\[ \min_{\theta} L\big(f_{\theta}(x), y\big). \]
+<span class="ref" data-k="s:p01:20"></span>
+<p>For linear regression one possible loss is the mean squared error. <span class="ref" data-k="s:p01:20"></span></p>
+
+<h3>Regression</h3>
+<p>Regression (<i>regresija</i>) predicts a continuous numerical value and the relationship between inputs and the target variable. The question it answers is "how much?", for example "How much will this cost?" or "What will the temperature be tomorrow?". Example: expected fuel cost. <span class="ref" data-k="s:p01:21"></span></p>
+<p>Linear regression for one input example:</p>
+\[ \hat{y} = w_0 + w_1 x_1 + \cdots + w_d x_d, \]
+<p>with \(w_0\) the intercept (<i>slobodni član</i>), \(x_i\) the features and \(w_i\) the weights. It is the same idea as \(A\cdot w \approx b\), now written for a single input example. <span class="ref" data-k="s:p01:22"></span></p>
+<h4>Example: fuel cost</h4>
+<p>Input is distance, output is cost. We record examples from past trips, learn a function that describes the trend, and for a new distance obtain an estimate. The model finds a straight line that approximately follows the data. <span class="ref" data-k="s:p01:23"></span></p>
+
+<h3>Classification</h3>
+<p>Classification (<i>klasifikacija</i>) predicts a discrete class label: binary (two classes) or multi-class (several possible labels). It answers "which class?". Labels may be numbers, but classes are not continuous quantities. <span class="ref" data-k="s:p01:24"></span></p>
+<p>In binary classification the target category can be written with 0 and 1. The decision boundary (<i>granica odlučivanja</i>) separates regions of the feature space; in the lecture's figure a dashed straight line separates red and light-blue points, with some overlap. <span class="ref" data-k="s:p01:25"></span></p>
+
+<h3>Underfitting, overfitting and generalisation</h3>
+<table>
+<tr><th>Case</th><th>Picture</th><th>Meaning</th></tr>
+<tr><td>Underfitting (<i>podnaučenost</i>)</td><td>flat horizontal line</td><td>too weak a model or too little learning</td></tr>
+<tr><td>Good fit</td><td>straight line following the trend</td><td>captures the trend and generalises</td></tr>
+<tr><td>Overfitting (<i>prenaučenost</i>)</td><td>strongly oscillating curve</td><td>captures random noise as well</td></tr>
+</table>
+<span class="ref" data-k="s:p01:26"></span>
+<p>The key question is generalisation. Low loss on the training set is not a sufficient indicator of quality. New or validation data reveal whether the model learned only the examples or a real pattern. We aim to improve predictions on data the model did not see during training. <span class="ref" data-k="s:p01:27"></span></p>
+<div class="callout"><p><b>Pitfall.</b> Never judge a model by training loss alone; always check on held-out (validation) data. <span class="ref" data-k="s:p01:27"></span></p></div>
+
+<h3>Clustering</h3>
+<p>Clustering (<i>grupiranje</i>) is the main unsupervised example. In k-means we:</p>
+<ol>
+<li>choose the number of groups \(k\); <span class="ref" data-k="s:p01:28"></span></li>
+<li>find the centres (centroids); <span class="ref" data-k="s:p01:28"></span></li>
+<li>assign points to the nearest centroid; <span class="ref" data-k="s:p01:28"></span></li>
+<li>repeat until the grouping stabilises. <span class="ref" data-k="s:p01:28"></span></li>
+</ol>
+<p>The figure shows coloured clusters, each with its centroid marked, plus a few isolated points. <span class="ref" data-k="s:p01:10"></span><span class="ref" data-k="s:p01:28"></span></p>
+
+<h3>Evaluating a classifier</h3>
+<p>One metric is not enough. We must ask which errors are the most costly, whether the classes are imbalanced, and whether it matters more not to miss positive examples. The metrics introduced are Accuracy, Precision, Recall and F1. <span class="ref" data-k="s:p01:29"></span></p>
+<h4>Confusion matrix</h4>
+<p>The confusion matrix (<i>matrica konfuzije</i>) has actual class on the rows and predicted class on the columns.</p>
+<table>
+<tr><th></th><th>Predicted: Positive</th><th>Predicted: Negative</th></tr>
+<tr><th>Actual: Positive</th><td>TP, true positive</td><td>FN, missed positive</td></tr>
+<tr><th>Actual: Negative</th><td>FP, false positive</td><td>TN, true negative</td></tr>
+</table>
+<span class="ref" data-k="s:p01:30"></span>
+<p>The four outcomes in words: TP, we predicted positive and it is positive; FP, we predicted positive but it is negative; FN, we predicted negative but it is positive; TN, we predicted negative and it is negative. <span class="ref" data-k="s:p01:31"></span></p>
+<h4>Accuracy</h4>
+\[ \text{Accuracy} = \frac{TP + TN}{N}, \qquad N = TP + TN + FP + FN. \]
+<span class="ref" data-k="s:p01:32"></span>
+<p>High accuracy can mislead when one class is much more frequent than the other. <span class="ref" data-k="s:p01:32"></span></p>
+<h4>Precision and recall</h4>
+\[ P = \frac{TP}{TP + FP}, \qquad R = \frac{TP}{TP + FN}. \]
+<span class="ref" data-k="s:p01:33"></span>
+<p>Precision (<i>preciznost</i>) is the share of correct ones among those declared positive. Recall (<i>odziv</i>) is the share of found ones among the actually positive. Sensitivity equals recall, and precision is not the same as accuracy. <span class="ref" data-k="s:p01:33"></span></p>
+<h4>Sensitivity and specificity</h4>
+\[ TPR = \frac{TP}{TP + FN}, \qquad TNR = \frac{TN}{TN + FP}. \]
+<span class="ref" data-k="s:p01:34"></span>
+<p>TPR (true positive rate) is sensitivity (<i>osjetljivost</i>), which equals recall; TNR (true negative rate) is specificity (<i>specifičnost</i>). Which metric to choose depends on whether a missed case or a false alarm costs more. <span class="ref" data-k="s:p01:34"></span></p>
+<h4>F1 score</h4>
+\[ F1 = \frac{2 \cdot P \cdot R}{P + R} = \frac{2TP}{2TP + FP + FN}. \]
+<span class="ref" data-k="s:p01:35"></span>
+<p>F1 is the harmonic mean of precision and recall; the second form is the same measure written with TP, FP and FN. <span class="ref" data-k="s:p01:35"></span></p>
+
+<h3>Worked example: 100 examples</h3>
+<p>The task: 100 examples with TP = 4, FP = 1, FN = 16, TN = 79; compute accuracy, precision, recall and F1. <span class="ref" data-k="s:p01:36"></span></p>
+<table>
+<tr><th>Metric</th><th>Computation</th><th>Result</th></tr>
+<tr><td>Accuracy</td><td>\((4+79)/100\)</td><td>83 %</td></tr>
+<tr><td>Precision</td><td>\(4/(4+1)\)</td><td>80 %</td></tr>
+<tr><td>Recall / TPR</td><td>\(4/(4+16)\)</td><td>20 %</td></tr>
+<tr><td>F1</td><td>\(2\cdot 4/(2\cdot 4+1+16)=8/25\)</td><td>32 %</td></tr>
+</table>
+<span class="ref" data-k="s:p01:32"></span><span class="ref" data-k="s:p01:33"></span><span class="ref" data-k="s:p01:35"></span><span class="ref" data-k="s:p01:37"></span>
+<div class="callout"><p><b>Message.</b> A very good overall accuracy (83 %) can hide a poor recall of the positive class (20 %). Here only 4 of the 20 actual positives were found. <span class="ref" data-k="s:p01:36"></span><span class="ref" data-k="s:p01:37"></span></p></div>
+
+<h3>Classification threshold</h3>
+<p>The live demo uses the same model on 20 positive and 80 negative examples. The decision threshold is 0.50; the slider runs from 0.05 (more positives) to 0.95 (fewer positives). At 0.50 it gives the counts and metrics above. Moving the threshold lets you compare precision, recall and F1. <span class="ref" data-k="s:p01:37"></span></p>
+<p>Raising the threshold makes the model declare fewer examples positive, so typically fewer false positives but more missed positives; lowering it does the opposite. <span class="own">own explanation</span></p>
+
+<h3>Summary and what comes next</h3>
+<ul>
+<li>Learning: data and representations, model parameters, the loss function. <span class="ref" data-k="s:p01:38"></span></li>
+<li>Evaluation: generalisation, regression and classification, with metrics that depend on the task. <span class="ref" data-k="s:p01:38"></span></li>
+<li>Next: from parameters and the loss function to neurons and layers, that is, how these concepts are realised in a neural network. <span class="ref" data-k="s:p01:38"></span><span class="ref" data-k="s:p01:39"></span></li>
+</ul>
+</section>
+
+<section id="ch2" class="chapter">
+<h2>From neuron to layered network</h2>
+<p class="lede">This chapter builds a neural network from the bottom up. We start with a single artificial neuron (a weighted sum plus a bias, followed by an activation), stack many neurons into a layer written as one matrix product, and then stack layers into a network. Along the way we see why nonlinear activations are indispensable, how to choose initial weights, and how the output layer is chosen to match the task. <span class="ref" data-k="s:p02:02"></span><span class="ref" data-k="s:p02:42"></span></p>
+
+<h3>Biological inspiration and the perceptron</h3>
+<p>An artificial neuron is loosely modelled on a biological one. The biological neuron receives signals through dendrites, integrates them in the soma and passes them on through the axon. The artificial neuron has numerical inputs with weights, a sum with a bias (<i>pomak</i>), and an activation that produces the output. The lecture stresses that this is a historical analogy, not a faithful model of a biological system. <span class="ref" data-k="s:p02:03"></span></p>
+<p>Historically, McCulloch and Pitts (1943) gave a formal logical model of neural elements with binary signal processing. Rosenblatt (1957/1958) introduced the perceptron for classification; his early Mark I system used a 20 × 20 array of photocells. The perceptron is a linear classifier. <span class="ref" data-k="s:p02:04"></span></p>
+<p>The perceptron computes a pre-activation (<i>predaktivacija</i>) and then takes its sign:</p>
+<p>\[ z = \sum_i w_i x_i + b, \qquad \hat{y} = \operatorname{sign}(z) \]
+The parameters are the weights \(w_i\) and the bias \(b\). By convention the output is +1 for \(z \ge 0\) and −1 for \(z < 0\), so the classification threshold lies at \(z = 0\). <span class="ref" data-k="s:p02:05"></span></p>
+
+<h4>Linear decision boundary</h4>
+<p>With two inputs the boundary \(w_1 x_1 + w_2 x_2 + b = 0\) is a straight line in the plane of input features. With more inputs it is \(w^T x + b = 0\), a hyperplane in a high-dimensional space. Therefore a single perceptron can only separate linearly separable data. <span class="ref" data-k="s:p02:06"></span></p>
+
+<h4>XOR: the classic limit</h4>
+<p>XOR has the truth table below. <span class="ref" data-k="s:p02:07"></span></p>
+<table>
+<tr><th>x₁</th><th>x₂</th><th>y</th></tr>
+<tr><td>0</td><td>0</td><td>0</td></tr>
+<tr><td>0</td><td>1</td><td>1</td></tr>
+<tr><td>1</td><td>0</td><td>1</td></tr>
+<tr><td>1</td><td>1</td><td>0</td></tr>
+</table>
+<p>Placed on the corners of the unit square, opposite corners belong to the same class: (0,0) and (1,1) are class 0, (0,1) and (1,0) are class 1. No single straight line can separate the two classes, so one linear boundary is not enough. <span class="ref" data-k="s:p02:07"></span></p>
+<div class="callout"><p><b>Key idea.</b> A single perceptron draws one hyperplane. Problems such as XOR need more than that, which motivates hidden layers (and, as shown later, nonlinear activations). <span class="ref" data-k="s:p02:06"></span><span class="ref" data-k="s:p02:07"></span><span class="ref" data-k="s:p02:12"></span></p></div>
+
+<h3>Computation of a single neuron</h3>
+<p>A general artificial neuron takes the weighted sum of its inputs plus a bias and passes it through an activation function \(\varphi\):</p>
+<p>\[ z = w_1 x_1 + w_2 x_2 + w_3 x_3 + b \;\rightarrow\; a = \varphi(z) \]
+So the chain is: weighted sum with bias, then activation function, then output \(a\). The perceptron is the special case where \(\varphi\) is the sign function. <span class="ref" data-k="s:p02:05"></span><span class="ref" data-k="s:p02:08"></span></p>
+<h4>Worked example</h4>
+<p>Take \(x = (2;\,1)\), \(w = (0.5;\,-1)\), \(b = 0.5\). Then
+\[ z = 0.5\cdot 2 - 1\cdot 1 + 0.5 = 0.5. \]
+With ReLU the output is \(\mathrm{ReLU}(0.5) = 0.5\); with the sigmoid it is \(\sigma(0.5) \approx 0.622\). The same weighted sum with bias can therefore give different outputs under different activations. <span class="ref" data-k="s:p02:09"></span></p>
+<p>The lecture's interactive demo uses the input \(x = (1;\,0.5)\) with \(w_1 = 1\), \(w_2 = -1\), \(b = 0\). It gives \(z = 1\cdot 1.00 + 0.5\cdot(-1.00) + 0.00 = 0.50\), \(\mathrm{ReLU}(z) = 0.50\) and \(\sigma(z) = 0.62\). <span class="ref" data-k="s:p02:10"></span></p>
+
+<h3>From a neuron to a layer</h3>
+<p>For a layer, each output neuron \(j\) has its own weights \(w_{ji}\) and bias \(b_j\):
+\[ z_j = \sum_i w_{ji} x_i + b_j \quad\Longleftrightarrow\quad z = Wx + b. \]
+The index \(j\) labels the output neuron and \(i\) labels its input. Stacking all neurons turns the sum into one matrix-vector product: row \(j\) of \(W\) holds the weights of neuron \(j\). <span class="ref" data-k="s:p02:16"></span><span class="ref" data-k="s:p02:11"></span></p>
+
+<h4>Dense layer: structure and parameter count</h4>
+<p>Consider a fully connected (<i>potpuno povezan</i>, dense) layer with 4 inputs and 3 neurons. Every neuron receives all 4 inputs, so there are 12 weights plus 3 biases, which is <b>15 parameters</b>. The weight matrix is \(W \in \mathbb{R}^{3\times 4}\): 3 rows for neurons and 4 columns for inputs. <span class="ref" data-k="s:p02:16"></span></p>
+<p>The computation is \(z = Wx + b\) followed by \(a = \varphi(z)\). The 4 inputs give 3 weighted sums, one per neuron, and \(\varphi\) is applied to each of the 3 results. Dimensions: \(x\) has 4 values, \(W\) has 3 × 4 weights, and \(z\) and \(a\) have 3 values each. <span class="ref" data-k="s:p02:17"></span></p>
+<div class="callout"><p><b>Counting rule (from the 4 to 3 example).</b> Weights = (number of neurons) × (number of inputs); biases = number of neurons. Here 3 × 4 + 3 = 15. <span class="ref" data-k="s:p02:16"></span> <span class="own">own explanation: the same rule applies to any dense layer with n_in inputs and n_out neurons, giving n_out · n_in + n_out parameters.</span></p></div>
+
+<h4>Processing many examples at once (batch)</h4>
+<p>The same layer can process several examples together. With 8 input examples of 4 features each, \(X\) has shape 8 × 4. The layer has \(W\) of shape 3 × 4, and the output \(Z\) has shape 8 × 3, with each row holding 3 output values. Weights and biases are shared across examples, so processing a batch does not increase the number of parameters. <span class="ref" data-k="s:p02:18"></span></p>
+
+<h4>Why shapes matter</h4>
+<p>For a single example, \(x : (4,)\) and \(W : (3,4)\). For several examples, \(X : (8,4)\) and \(Z : (8,3)\). The shape says how many values there are along each dimension and whether an operation can be carried out at all. <span class="ref" data-k="s:p02:19"></span></p>
+
+<h3>Organizing a multilayer network</h3>
+<p>In a fully connected network with, for example, an input layer of 3 neurons, hidden layer 1 of 4, hidden layer 2 of 3 and an output layer of 2, all neurons in adjacent layers are connected. The hidden layers transform the input before the output layer. <span class="ref" data-k="s:p02:12"></span></p>
+<p>Seen as a computational graph, nodes are neurons or computational operations and edges are directed dependencies that carry results. A feed-forward network is a directed acyclic graph (DAG), whereas recurrent networks have state and feedback connections. <span class="ref" data-k="s:p02:13"></span></p>
+<ul>
+<li><b>Input layer:</b> receives the input features.</li>
+<li><b>Hidden layers (<i>skriveni slojevi</i>):</b> compute new representations.</li>
+<li><b>Output layer:</b> produces the result.</li>
+</ul>
+<p>The input layer is usually not counted among the layers with learnable parameters. <span class="ref" data-k="s:p02:14"></span></p>
+<p>Early hidden layers form combinations of the input features, and later ones form new combinations of those. Each layer computes a new representation, and the number of neurons does not have to grow with depth. <span class="ref" data-k="s:p02:15"></span></p>
+
+<h3>Initial values of weights and biases</h3>
+<p>Before learning we must initialize the parameters so that signals pass through the network in a stable way. <span class="ref" data-k="s:p02:20"></span></p>
+<ul>
+<li><b>Why not give all weights the same value?</b> Neurons in the same layer could learn identical representations. Different initial values break this symmetry. <span class="ref" data-k="s:p02:20"></span></li>
+<li><b>Why does weight size matter?</b> Values that are too large can amplify signals, while values that are too small can shrink them. <span class="ref" data-k="s:p02:20"></span></li>
+</ul>
+<p>Two standard rules set the variance of the weights:</p>
+<table>
+<tr><th>Scheme</th><th>Variance</th><th>Typical use</th></tr>
+<tr><td>Glorot / Xavier</td><td>\(\operatorname{Var}(W) \approx \dfrac{2}{n_{in}+n_{out}}\)</td><td>often with tanh</td></tr>
+<tr><td>He / Kaiming</td><td>\(\operatorname{Var}(W) \approx \dfrac{2}{n_{in}}\)</td><td>the usual choice with ReLU</td></tr>
+</table>
+<p>The right initial scale depends on the number of inputs, the number of outputs and the activation. <span class="ref" data-k="s:p02:21"></span></p>
+
+<h3>Why nonlinearity is essential</h3>
+<p>Suppose two layers use no nonlinear activation: \(z_1 = W_1 x + b_1\) and \(z_2 = W_2 z_1 + b_2\). Substituting gives
+\[ z_2 = (W_2 W_1)x + (W_2 b_1 + b_2). \]
+So several consecutive linear layers with bias can be replaced by a single such layer. <span class="ref" data-k="s:p02:22"></span></p>
+
+<h4>Worked example: a purely linear network</h4>
+<p>Take a network with inputs A, B, two hidden layers (C, D, then E, F) and one output G. The weights are A to C = 2, A to D = 3, B to C = 4, B to D = 1, C to E = 3, C to F = 4, D to E = 1, D to F = 2, E to G = 2, F to G = 3. <span class="ref" data-k="s:p02:23"></span></p>
+<ol>
+<li>First layer: \(C = 2A + 4B\) and \(D = 3A + B\). These are linear combinations of A and B. <span class="ref" data-k="s:p02:24"></span></li>
+<li>Second layer, by substituting C and D: \(E = 9A + 13B\) and \(F = 14A + 18B\). <span class="ref" data-k="s:p02:25"></span></li>
+<li>Output: \(G = 2E + 3F = 60A + 80B\). <span class="ref" data-k="s:p02:26"></span></li>
+</ol>
+<p>The multilayer network without nonlinearity collapses into one linear combination of the inputs. <span class="ref" data-k="s:p02:26"></span></p>
+<p>In general, without nonlinearity \(f(x) = Wx + b\), and many layers equal one affine transformation. With a nonlinearity, \(f(x) = W_2\varphi(W_1 x + b_1) + b_2\), the network can approximate more complex functional relationships. A nonlinear activation enlarges the set of functions the network can represent. <span class="ref" data-k="s:p02:27"></span></p>
+<h4>Effect of the activation on the output</h4>
+<p>Compare two models with the same weights. Without an activation, \(y = 2x - 3\); with ReLU, \(y = 2\cdot\max(0, x-1) - 1\). At \(x = 0\) the first gives \(-3.0\) and the second gives \(-1.0\). For \(x < 1\) the ReLU is zero and the output stays at \(-1\); after \(x = 1\) the curve rises. <span class="ref" data-k="s:p02:28"></span></p>
+<div class="callout"><p><b>Pitfall.</b> Adding more layers without a nonlinear activation adds no representational power: you still have a linear model. <span class="ref" data-k="s:p02:22"></span><span class="ref" data-k="s:p02:26"></span></p></div>
+
+<h3>Activation functions</h3>
+<p>The lecture separates functions used inside neurons (step, ReLU and leaky ReLU, sigmoid and tanh) from functions at the output of the network (identity, sigmoid, softmax). <span class="ref" data-k="s:p02:29"></span></p>
+<table>
+<tr><th>Function</th><th>Definition and behaviour</th><th>Notes</th></tr>
+<tr><td>Step</td><td>\(H(z)=0\) for \(z<0\), \(H(z)=1\) for \(z\ge 0\)</td><td>discrete decision at a threshold; derivative is zero almost everywhere and it is not differentiable at the threshold; suitable for deciding, unsuitable as a hidden activation for gradient learning <span class="ref" data-k="s:p02:30"></span></td></tr>
+<tr><td>ReLU</td><td>\(\mathrm{ReLU}(z)=\max(0,z)\): output 0 for \(z<0\), \(z\) for \(z>0\)</td><td>zero derivative on the negative side; simple nonlinearity, common in hidden layers <span class="ref" data-k="s:p02:31"></span></td></tr>
+<tr><td>Sigmoid</td><td>S-curve rising from about 0 to about 1</td><td>saturates for large absolute inputs <span class="ref" data-k="s:p02:32"></span></td></tr>
+<tr><td>tanh</td><td>S-curve rising from about −1 to about 1</td><td>saturates for large absolute inputs <span class="ref" data-k="s:p02:32"></span></td></tr>
+<tr><td>Leaky ReLU</td><td>gentle nonzero slope also for negative inputs</td><td>avoids the flat zero side of ReLU <span class="ref" data-k="s:p02:33"></span></td></tr>
+<tr><td>Softplus</td><td>smooth curve, nearly zero for negative \(z\), roughly linear for large \(z\)</td><td>a smooth function <span class="ref" data-k="s:p02:33"></span></td></tr>
+</table>
+<p>The derivative \(\varphi'(z)\) shows the local sensitivity of the output to a small change in the pre-activation. In the interactive view, ReLU at \(z = 0.5\) gives \(\varphi(z) = 0.500\) and \(\varphi'(z) = 1\). <span class="ref" data-k="s:p02:34"></span></p>
+
+<h3>The output layer and the task</h3>
+<p>For hidden layers, ReLU is a simple default option; tanh, sigmoid and others appear in specific architectures. At the output, the activation is chosen by the meaning of the predicted quantity: regression uses no extra activation, binary classification uses sigmoid, and multiclass classification uses softmax. <span class="ref" data-k="s:p02:36"></span></p>
+
+<h4>Regression: identity output</h4>
+<p>Let \(h\) be the output of the last hidden layer. The output neuron computes \(\hat{y} = w^T h + b\), with \(w\) the output neuron's weights and \(b\) its bias. This is the identity activation \(\varphi(z)=z\), which leaves the output unchanged and is often appropriate for regression. <span class="ref" data-k="s:p02:35"></span></p>
+
+<h4>Binary classification: one sigmoid output</h4>
+<p>The output neuron first computes \(z = w^T h + b\), a value with no range restriction. Then \(p = \sigma(z)\) lies in the interval from 0 to 1 and can be read as an estimate of the probability of the positive class. <span class="ref" data-k="s:p02:37"></span></p>
+
+<h4>Softmax for multiple classes</h4>
+<p>Softmax converts raw output values into shares that sum to 1. For raw outputs 1.0, 2.0 and 3.0 for classes A, B and C, the softmax outputs are 9.0 %, 24.5 % and 66.5 %. <span class="ref" data-k="s:p02:38"></span> A larger raw value gives a larger result after softmax, results lie between 0 and 1, and they always sum to 1. <span class="ref" data-k="s:p02:39"></span></p>
+<p><span class="own">own explanation: the standard definition is \(\operatorname{softmax}(z)_k = e^{z_k}/\sum_j e^{z_j}\); check: \(e^1+e^2+e^3 \approx 30.19\), so class C gets \(20.09/30.19 \approx 66.5\,\%\).</span></p>
+<h4>Multiclass versus multilabel</h4>
+<table>
+<tr><th>Situation</th><th>Output treatment</th></tr>
+<tr><td>One class out of several (mutually exclusive)</td><td>softmax processes all outputs together; the total is 1</td></tr>
+<tr><td>Several labels possible at once</td><td>sigmoid separately for each output; the sum is not necessarily 1</td></tr>
+</table>
+<p>The normalization depends on whether the classes are mutually exclusive. <span class="ref" data-k="s:p02:40"></span></p>
+
+<h4>Interpreting softmax</h4>
+<p>Softmax outputs are all positive, sum to 1, and a larger initial output gives a larger share. However, a large value does not necessarily mean a reliable prediction, and reliability must be assessed on unseen data. Softmax describes relative shares of the outputs but does not by itself guarantee a calibrated model. <span class="ref" data-k="s:p02:41"></span></p>
+<div class="callout"><p><b>Pitfall.</b> Do not read a softmax probability of 66.5 % as "the model is right 66.5 % of the time". It is only a relative share; calibration has to be checked on unseen data. <span class="ref" data-k="s:p02:41"></span></p></div>
+
+<h3>Summary</h3>
+<ul>
+<li>Neuron: \(\varphi(w^T x + b)\). Layer: \(\varphi(Wx + b)\). Network: a composition of layers. <span class="ref" data-k="s:p02:42"></span></li>
+<li>Weights and bias determine the outputs of individual layers. <span class="ref" data-k="s:p02:42"></span></li>
+<li>Nonlinearity allows more complex functions to be represented. <span class="ref" data-k="s:p02:42"></span><span class="ref" data-k="s:p02:27"></span></li>
+<li>The output activation depends on the type of task. <span class="ref" data-k="s:p02:42"></span><span class="ref" data-k="s:p02:36"></span></li>
+<li>The next lecture covers how network parameters are determined by learning. <span class="ref" data-k="s:p02:42"></span></li>
+</ul>
+</section>
+
+<section id="ch3" class="chapter">
+<h2>Loss and backpropagation</h2>
+<p class="lede">A network learns by repeating four steps: compute an output, measure how wrong it is with a loss, work out how every parameter contributed to that error, and nudge the parameters. This chapter explains the loss (<i>gubitak</i>), the gradient as a local slope, and backpropagation (<i>unazadna propagacija</i>) as the chain rule applied layer by layer, with a full worked example using real numbers. <span class="ref" data-k="s:p03:03"></span><span class="ref" data-k="s:p03:36"></span></p>
+
+<h3>The four steps of learning</h3>
+<p>Training a network is a loop of four stages: the forward pass (<i>prolaz unaprijed</i>) computes the output, the loss compares it with the target, backpropagation computes gradients, and the optimizer (<i>optimizator</i>) changes the parameters. <span class="ref" data-k="s:p03:03"></span></p>
+<div class="callout"><b>Key idea:</b> backpropagation only computes gradients; it does not change anything. The optimizer is the part that updates parameters. Slide 02 lists separating backpropagation from optimization as a learning outcome.<span class="ref" data-k="s:p03:03"></span><span class="ref" data-k="s:p03:02"></span></div>
+<p>Recall what one layer does: a weighted sum \(z = Wx + b\), then an activation \(a = \varphi(z)\), and the next layer processes \(a\). Because of this chaining, the loss at the output depends on the weights of all earlier layers. <span class="ref" data-k="s:p03:04"></span></p>
+
+<h3>Measuring the error: the loss</h3>
+<p>For an input \(x\) the network gives a prediction \(\hat y\). The loss \(\ell(\text{prediction}, \text{target})\) is a single number describing how far the prediction is from the correct answer \(y\). The network learns by adjusting weights toward a smaller loss. <span class="ref" data-k="s:p03:05"></span></p>
+
+<h4>A classification example</h4>
+<p>Take five output classes where the true class is 3. The network outputs:</p>
+<table>
+<tr><th>Class</th><th>Output</th><th>Note</th></tr>
+<tr><td>1</td><td>35 %</td><td>largest output</td></tr>
+<tr><td>2</td><td>10 %</td><td></td></tr>
+<tr><td>3</td><td>20 %</td><td>true label</td></tr>
+<tr><td>4</td><td>25 %</td><td></td></tr>
+<tr><td>5</td><td>10 %</td><td></td></tr>
+</table>
+<p>The largest output is class 1 while the true label is 3, so this is a misclassification. <span class="ref" data-k="s:p03:06"></span></p>
+
+<h4>Cross-entropy</h4>
+<p>Cross-entropy (<i>križna</i> or <i>unakrsna entropija</i>) looks only at the probability assigned to the true class:</p>
+\[ \ell = -\ln(p_3) \]
+<span class="ref" data-k="s:p03:07"></span>
+<ul>
+<li>If the network trusts the true class (\(p_3 = 0.80\)), then \(\ell \approx 0.223\): small loss. <span class="ref" data-k="s:p03:07"></span></li>
+<li>If it trusts it little (\(p_3 = 0.20\)), then \(\ell \approx 1.609\): large loss. <span class="ref" data-k="s:p03:07"></span></li>
+</ul>
+<p>The computation uses the value tied to the true class, not merely the class that was chosen. <span class="ref" data-k="s:p03:07"></span></p>
+
+<h4>Accuracy versus loss</h4>
+<p>Two wrong classifications are not equally bad for the loss. With \(p(\text{true}) = 0.30\) the loss is about 1.204; with \(p(\text{true}) = 0.10\) it is about 2.303. Both are errors in terms of accuracy, but the loss distinguishes how confidently wrong the network was. <span class="ref" data-k="s:p03:09"></span></p>
+
+<h4>Loss over many examples</h4>
+<p>The parameters are tuned using the loss over many examples, not one sample. With per-sample losses \(\ell_1 = 0.2\), \(\ell_2 = 0.5\), \(\ell_3 = 0.8\), the mean is \((0.2 + 0.5 + 0.8)/3 = 0.5\). <span class="ref" data-k="s:p03:08"></span></p>
+
+<h3>Why we need gradients</h3>
+<p>Without direction information we could only change parameters at random and test the result, which needs many trials and tells us nothing about how a change affects the loss. With a gradient we compute the local sensitivity of the loss, get the direction of a useful change, and leave the step size to the optimizer. <span class="ref" data-k="s:p03:10"></span></p>
+
+<h3>Derivative as slope, and the gradient descent step</h3>
+<p>For a loss curve \(L(w)\), the slope of the tangent describes how the loss changes locally when the weight changes. Its sign gives the direction and its magnitude the steepness. On the slide's example the minimum is at \(w = 2\); at \(w = 0\) (left of the minimum) increasing the weight moves toward lower loss. <span class="ref" data-k="s:p03:11"></span></p>
+<p>The derivative \(L'(w)\) is the local rate of change. A small weight change \(\Delta w\) changes the loss by approximately</p>
+\[ \Delta L \approx L'(w)\,\Delta w. \]
+<span class="ref" data-k="s:p03:12"></span>
+<p>This is not an approximation of the whole function; it builds a local linear approximation of the loss. <span class="ref" data-k="s:p03:12"></span></p>
+<p>The gradient descent step is</p>
+\[ w_{\text{new}} = w - \eta\, L'(w), \]
+<span class="ref" data-k="s:p03:13"></span>
+<p>where \(w\) is the current parameter, \(L'(w)\) points toward local growth of the loss, and \(\eta\) is the learning rate (<i>stopa učenja</i>) that scales the gradient. Subtracting the gradient moves toward a lower loss as long as the step is small enough. <span class="ref" data-k="s:p03:13"></span></p>
+
+<h4>Numerical example: \(L(w) = (w-2)^2\)</h4>
+<p>At \(w = 0\): \(L = 4.00\) and \(L'(w) = -4.00\). With \(\eta = 0.1\), the step is \(w' = w - 0.1\,L'(w) = 0.4\), and the new loss is 2.56. The tangent estimate gave 2.40; the true new loss is 2.56, the difference being the price of the linear approximation. <span class="ref" data-k="s:p03:14"></span></p>
+
+<h4>Many parameters: partial derivatives</h4>
+<p>A network has many weights and biases. \(\partial L/\partial w\) is the local change of the loss when only \(w\) changes, others held fixed; \(\partial L/\partial b\) is the same for the bias \(b\). The symbol \(\partial\) marks a partial derivative, and all partial derivatives with respect to the parameters together form the gradient of the loss. <span class="ref" data-k="s:p03:15"></span></p>
+
+<h3>Chain rule on a single neuron</h3>
+<p>Setup: input \(x = 2\), weight \(w = 0.5\), bias \(b = 0\), so the prediction is \(\hat y = 1\). The target is \(y = 2\) and the loss is \(L = \tfrac12 (1 - 2)^2 = 0.5\). The question is how to change \(w\) and \(b\) so that the prediction gets closer to 2. <span class="ref" data-k="s:p03:16"></span></p>
+<p>The weight influences the prediction, which influences the loss, so</p>
+\[ \frac{\partial L}{\partial w} = \frac{\partial L}{\partial \hat y}\cdot\frac{\partial \hat y}{\partial w}. \]
+<span class="ref" data-k="s:p03:17"></span>
+<p>The first factor says how the loss changes when the prediction changes; the second, how the prediction changes when \(w\) changes. We multiply the two because a change passes through both steps. <span class="ref" data-k="s:p03:17"></span></p>
+<p>For our neuron the loss reacts to the output with \(-1\), the output reacts to the weight with 2 and to the bias with 1:</p>
+\[ \frac{\partial L}{\partial w} = (-1)\cdot 2 = -2, \qquad \frac{\partial L}{\partial b} = (-1)\cdot 1 = -1. \]
+<span class="ref" data-k="s:p03:18"></span>
+<p>A negative gradient means increasing that parameter locally decreases the loss. <span class="ref" data-k="s:p03:18"></span></p>
+<p>Update with \(\eta = 0.1\): \(w\) goes from 0.5 to 0.7 and \(b\) from 0 to 0.1, so \(\hat y\) goes from 1 to 1.5 and the loss falls from 0.500 to 0.125. The update reduced the loss here, but that is not guaranteed for every step. <span class="ref" data-k="s:p03:19"></span></p>
+<div class="callout"><b>Pitfall:</b> a gradient step only decreases the loss if the step is small enough for the local linear picture to hold. The slides state explicitly that a decrease is not guaranteed for each step. <span class="ref" data-k="s:p03:19"></span><span class="ref" data-k="s:p03:13"></span></div>
+
+<h3>Worked backpropagation example: a small network</h3>
+<p>The network has inputs \(x_1, x_2\), two hidden neurons A and B (tanh), two output neurons C and D (identity), and a squared loss. The forward pass carries outputs along; the backward pass carries gradients in the opposite direction through the same weights. A weight is a parameter of a connection and does not travel through the network. <span class="ref" data-k="s:p03:20"></span><span class="ref" data-k="s:p03:22"></span><span class="ref" data-k="s:p03:23"></span><span class="ref" data-k="s:p03:24"></span></p>
+
+<h4>Step 1: forward pass</h4>
+<p>With \(x_1 = 1\), \(x_2 = 0.5\), neuron A gets</p>
+\[ z_A = 0.6\cdot 1 - 0.2\cdot 0.5 + 0.1 = 0.6,\qquad a_A = \tanh(0.6) \approx 0.537. \]
+<span class="ref" data-k="s:p03:21"></span>
+<p>Here \(z\) is the sum before the activation and \(a\) is the value passed on. <span class="ref" data-k="s:p03:21"></span></p>
+<p>The full forward pass gives \(A = 0.537\), \(B = 0.000\), \(C = 0.476\), \(D = -0.069\). <span class="ref" data-k="s:p03:22"></span></p>
+
+<h4>Step 2: loss</h4>
+<p>The target is \((1, 0)\) and the loss is \(L = \tfrac12[(C-1)^2 + D^2] \approx 0.140\). Neuron A can affect the loss through both C and D, which gives two computation paths. <span class="ref" data-k="s:p03:23"></span></p>
+
+<h4>Step 3: output deltas</h4>
+<p>The delta is \(\delta = \partial L/\partial z\), the derivative of the loss with respect to the value before activation. With squared loss and identity output activation, \(\delta = \text{output} - \text{target}\). <span class="ref" data-k="s:p03:24"></span></p>
+<ul>
+<li>\(\delta_C = C - 1 \approx -0.524\): the prediction is below the target 1. <span class="ref" data-k="s:p03:24"></span></li>
+<li>\(\delta_D = D - 0 \approx -0.069\): the prediction is slightly below the target 0. <span class="ref" data-k="s:p03:24"></span></li>
+</ul>
+
+<h4>Step 4: gradient of a weight on one connection</h4>
+<p>For the connection A to C, whose weight is \(w_{AC} = 0.7\):</p>
+\[ \frac{\partial L}{\partial w_{AC}} = a_A\,\delta_C \approx 0.537\cdot(-0.524) \approx -0.281. \]
+<span class="ref" data-k="s:p03:25"></span>
+<p>The same weight 0.7 is used in both directions: forward it multiplies \(a_A\), backward it multiplies \(\delta_C\). <span class="ref" data-k="s:p03:20"></span></p>
+
+<h4>Step 5: delta of a hidden neuron</h4>
+<p>Neuron A feeds both outputs (\(w_{AC} = 0.7\), \(w_{AD} = -0.5\)), so it receives two contributions:</p>
+<ul>
+<li>through C: \(0.7\cdot(-0.524) \approx -0.367\) <span class="ref" data-k="s:p03:26"></span></li>
+<li>through D: \((-0.5)\cdot(-0.069) \approx +0.034\) <span class="ref" data-k="s:p03:26"></span></li>
+</ul>
+<p>The contributions are added because A is connected to both outputs: \(-0.367 + 0.034 \approx -0.333\). This is the gradient with respect to the output \(a_A\). <span class="ref" data-k="s:p03:26"></span><span class="ref" data-k="s:p03:27"></span></p>
+<p>Then it passes through the activation: \(\delta_A = (-0.333)\,\varphi'(z_A)\). So \(\partial L/\partial a_A\) is the sensitivity to the neuron's output, while \(\delta_A = \partial L/\partial z_A\) also includes the derivative of the activation. <span class="ref" data-k="s:p03:27"></span> Numerically \(\delta_A \approx -0.237\) and, with the same rule using the connections B-C (\(-0.4\)) and B-D (\(0.6\)), \(\delta_B \approx +0.169\). <span class="ref" data-k="s:p03:28"></span></p>
+<p><span class="own">own explanation</span> For tanh, \(\varphi'(z) = 1 - \tanh^2(z)\); at \(z_A = 0.6\) this is about 0.712, and \(-0.333\cdot 0.712 \approx -0.237\), which matches the slide.</p>
+
+<h4>Step 6: gradients of the input weights</h4>
+<ul>
+<li>\(x_1 \to A\): \(\delta_A\, x_1 = -0.237\cdot 1 \approx -0.237\) <span class="ref" data-k="s:p03:29"></span></li>
+<li>\(x_2 \to A\): \(\delta_A\, x_2 = -0.237\cdot 0.5 \approx -0.118\) <span class="ref" data-k="s:p03:29"></span></li>
+</ul>
+<div class="callout"><b>Key rule:</b> the gradient of a weight equals the delta of the neuron that receives the connection times the value that enters along that connection. <span class="ref" data-k="s:p03:29"></span></div>
+
+<h3>The rule for a whole layer</h3>
+<p>Every hidden neuron does the same three things: (1) collect gradients from all its outgoing paths, (2) sum these contributions multiplied by the weights, (3) apply the local derivative of the activation. Libraries run these computations in bulk over matrices, but the per-neuron rule is unchanged. <span class="ref" data-k="s:p03:30"></span></p>
+
+<h3>The order of backpropagation</h3>
+<ol>
+<li>Forward pass: \(z\) and \(a\) of all layers. <span class="ref" data-k="s:p03:32"></span></li>
+<li>Loss \(L\). <span class="ref" data-k="s:p03:32"></span></li>
+<li>Output deltas \(\delta_C, \delta_D\). <span class="ref" data-k="s:p03:32"></span></li>
+<li>Hidden-layer deltas \(\delta_A, \delta_B\). <span class="ref" data-k="s:p03:32"></span></li>
+</ol>
+<p>Only after the deltas do we compute the gradients of weights and biases. The gradient information flows opposite to the output computation, and weights change only afterwards, when the optimizer decides the step size. <span class="ref" data-k="s:p03:32"></span><span class="ref" data-k="s:p03:31"></span></p>
+
+<h3>Automatic differentiation</h3>
+<p>Libraries automate this. Mathematically it is the chain rule, local derivatives of operations, and summing the contributions of paths. Practically it is a computational graph of operations, an automatic backward pass, and gradients for all parameters. Autograd automates differentiation; it does not decide the optimization rule. <span class="ref" data-k="s:p03:33"></span></p>
+
+<h3>The starting delta depends on the loss</h3>
+<p>Our example used squared loss. For classification a common combination is softmax with cross-entropy. <span class="ref" data-k="s:p03:34"></span></p>
+<table>
+<tr><th>Combination</th><th>Output delta</th></tr>
+<tr><td>Squared loss + identity</td><td>\(\delta = \hat y - y\)</td></tr>
+<tr><td>Softmax + cross-entropy</td><td>\(\delta_k = p_k - y_k\)</td></tr>
+</table>
+<span class="ref" data-k="s:p03:34"></span>
+<p>The backward procedure through hidden layers stays the same; only the initial delta changes. <span class="ref" data-k="s:p03:34"></span></p>
+
+<h3>After the gradients: the optimizer</h3>
+<p>The parameter update is \(\theta' = \theta - \eta\,\nabla_\theta L\). Backpropagation computes the sensitivity of the loss to parameters; the optimizer determines the step. Learning rate and optimizers are discussed in more detail in P04. <span class="ref" data-k="s:p03:35"></span></p>
+
+<h3>Summary</h3>
+<ul>
+<li>The loss measures the deviation of the prediction from the target. <span class="ref" data-k="s:p03:36"></span></li>
+<li>The gradient describes the local sensitivity of the loss. <span class="ref" data-k="s:p03:36"></span></li>
+<li>The chain rule carries gradients through layers. <span class="ref" data-k="s:p03:36"></span></li>
+<li>The optimizer changes weights based on gradients. <span class="ref" data-k="s:p03:36"></span></li>
+</ul>
+<p>Backpropagation enables efficient computation of gradients for all layers. <span class="ref" data-k="s:p03:36"></span></p>
+</section>
+
+<section id="ch4" class="chapter">
+<h2>Optimization and regularization</h2>
+<p class="lede">Backpropagation tells us the gradient of the loss; an <i>optimizator</i> (optimizer) decides what to do with it. This chapter covers how far to step (learning rate and schedules), which examples enter a step (batch, SGD, mini-batch), how to use the gradient history (momentum, Nesterov, adaptive methods), and two tools that go beyond optimization: dropout and batch normalization. <span class="ref" data-k="s:p04:02"></span><span class="ref" data-k="s:p04:04"></span><span class="ref" data-k="s:p04:44"></span><span class="ref" data-k="s:p04:45"></span></p>
+
+<h3>From gradient to parameter update</h3>
+<p>The loss gradient describes how the loss changes locally with respect to the parameters, and the optimizer uses it to update them. Training is a sequence of updates of weights and biases; the step size affects both speed and stability. Too large steps cause oscillation or divergence, too small steps slow convergence. <span class="ref" data-k="s:p04:02"></span></p>
+<p>The pipeline is: prediction (forward pass), loss \(L(\theta)\), gradient \(g=\nabla L\), and finally the weight change decided by the optimizer. The gradient only gives local information; we still need an update rule. <span class="ref" data-k="s:p04:04"></span></p>
+<p>The loss depends on the parameters. The slides illustrate this with one weight and \(L(w)=2(w-2)^2\) (a mathematical illustration, not a measurement): at \(w_0=0\) the loss is 8, at \(w_1=0.8\) it is 2.88, and at the minimum \(w^*=2\) it is 0. <span class="ref" data-k="s:p04:03"></span></p>
+
+<h3>Learning rate</h3>
+<p>Very small steps often need many iterations; too large steps can jump over the region of low loss. The step length is set by the <i>stopa učenja</i> (learning rate) \(\eta\), which scales the step against the gradient but does not determine its direction. <span class="ref" data-k="s:p04:05"></span></p>
+\[ w_{t+1} = w_t - \eta \cdot g_t \]
+<p>Here \(w_t\) is the current weight, \(g_t\) the derivative of the loss with respect to it, and \(\eta>0\) the learning rate. We subtract the gradient because it points in the direction of local growth of the loss. <span class="ref" data-k="s:p04:06"></span></p>
+<h4>Worked example: one gradient step</h4>
+<p>Given \(L(w)=2(w-2)^2\), \(w_0=0\), \(\eta=0.10\). The derivative is \(L'(w)=4(w-2)\), so \(g_0=L'(0)=-8\). Then \(w_1 = 0 - 0.10\cdot(-8)=0.8\). Check: \(L(0)=8\) and \(L(0.8)=2.88\), so the loss decreased. A negative gradient yields a positive weight shift. <span class="ref" data-k="s:p04:07"></span></p>
+<p>With a fixed \(\eta\) the step is still not constant in length, because the gradient changes: on steep parts the absolute gradient is large, on gentler parts the same \(\eta\) gives a smaller move, and near the minimum the iterate may overshoot and oscillate. <span class="ref" data-k="s:p04:08"></span></p>
+<h4>Three regimes on the same function</h4>
+<p>On the same function and start (\(w_0=0\)) three learning rates give three outcomes: \(\eta=0.10\) (small step) falls quickly and settles near zero; \(\eta=0.35\) (oscillating) drops sharply and then stays flat near the bottom; \(\eta=0.60\) (too large) makes the loss grow out of scale. Oscillation can fade and still lead to the minimum, whereas divergence means the distance from the minimum grows. <span class="ref" data-k="s:p04:10"></span><span class="ref" data-k="s:p04:09"></span></p>
+<div class="callout"><p><b>Pitfall.</b> Only the learning rate changed between those three runs, yet the behaviour is qualitatively different. <span class="ref" data-k="s:p04:10"></span></p></div>
+
+<h3>Learning rate schedules</h3>
+<p>A step that suits the start of training need not suit the end: early on we want larger moves, later finer adjustment. Changing \(\eta\) during training is therefore useful, and the schedule is itself a separate hyperparameter. One idea: start large, then decrease. <span class="ref" data-k="s:p04:11"></span></p>
+<p>Exponential decay keeps only a fraction of the previous rate after each step: <span class="ref" data-k="s:p04:12"></span></p>
+\[ \eta_t = \eta_0 \cdot q^t \]
+<p>with \(\eta_0\) the initial rate, \(0<q<1\) the decay factor and \(t\) the number of updates. For example \(q=0.8\) means the new rate is 80 % of the previous one. <span class="ref" data-k="s:p04:12"></span></p>
+<p>In the 12-step example on \(L(w)=2(w-2)^2\), \(w_0=0\), a constant \(\eta=0.45\) oscillates more, while the decaying rate \(\eta_t=0.45\cdot 0.8^t\) stabilizes near \(w=2\) faster and lowers the loss faster. The slides stress that the larger initial rate was chosen to make oscillations visible and that this does not prove a general advantage of decay. <span class="ref" data-k="s:p04:13"></span></p>
+<p>In practice \(\eta\) need not shrink after every step. Three schemes are shown: exponential (smooth decline), step (a few levels, each lower than the previous) and reaction to stagnation (constant until the validation metric stops improving, then a sharp drop). A schedule is a rule for when and by how much to change the global learning rate. <span class="ref" data-k="s:p04:14"></span></p>
+
+<h3>Batch, stochastic and mini-batch gradient descent</h3>
+<p>The gradient depends on the examples it is computed on, and different weights may get large or small gradients. This leads to two questions: which examples take part in a step, and how to adapt the step. <span class="ref" data-k="s:p04:15"></span></p>
+<p>For a large dataset the gradient can come from all examples (the full gradient, the average change over the whole set), from one randomly chosen example (a stochastic estimate), or from a mini-batch (several examples, not necessarily all). Batch size changes how frequent and how variable the updates are. <span class="ref" data-k="s:p04:16"></span></p>
+<table>
+<tr><th>Term</th><th>Meaning</th></tr>
+<tr><td><i>Epoha</i> (epoch)</td><td>One pass over all training examples.</td></tr>
+<tr><td><i>Mini-skupina</i> (mini-batch)</td><td>The examples used to compute one gradient.</td></tr>
+<tr><td><i>Korak</i> (step)</td><td>One parameter update by the optimizer.</td></tr>
+</table>
+<p>The number of steps per epoch depends on the mini-batch size. These three terms are often confused. <span class="ref" data-k="s:p04:18"></span></p>
+<p>The slides compare the three strategies on the same 300 synthetic two-class examples and the same model (2 → 12 → 13 → 13 → 2, ReLU hidden layers, softmax output). <span class="ref" data-k="s:p04:17"></span></p>
+<ul>
+<li><b>Full batch</b>: contributions of all 300 examples are averaged for a single update per epoch. The training-loss curve is usually less noisy, but the full gradient can be expensive for very large data. Full batch does not necessarily need all examples in memory at once, since gradients can be accumulated. <span class="ref" data-k="s:p04:19"></span></li>
+<li><b>SGD</b> (one example per step): the gradient estimate varies strongly from step to step and there are many more updates per epoch. High variability can help explore the space but does not guarantee faster learning. <span class="ref" data-k="s:p04:20"></span></li>
+<li><b>Mini-batch</b>: average the gradients of a few examples. Updates are more frequent than full batch, and the matrix of examples allows efficient parallel processing. Example: 32 samples per batch and 300 examples give 10 steps per epoch. <span class="ref" data-k="s:p04:21"></span></li>
+</ul>
+<p>With \(N=300\) and \(B=32\) there are nine batches of 32 and a last batch of 12 examples; each example takes part once per epoch. <span class="ref" data-k="s:p04:22"></span></p>
+<table>
+<tr><th>Batch size B</th><th>Updates per epoch</th><th>For 10 epochs</th></tr>
+<tr><td>300</td><td>1</td><td>10</td></tr>
+<tr><td>32</td><td>10</td><td>100</td></tr>
+<tr><td>1</td><td>300</td><td>3 000</td></tr>
+</table>
+<p>Methods cannot be compared by epochs alone: compare steps, processed examples, time and validation result under equal conditions. <span class="ref" data-k="s:p04:24"></span></p>
+<p>Schematically, the loss curve is smooth for full batch, very jagged for SGD and moderately jagged for mini-batch. These are schematic curves, not measured results, and they show variability, not speed or quality. <span class="ref" data-k="s:p04:23"></span></p>
+<div class="callout"><p><b>Pitfall.</b> A smoother loss curve does not mean faster learning or better performance on unseen data. <span class="ref" data-k="s:p04:23"></span></p></div>
+
+<h3>Momentum</h3>
+<p>The loss over many weights is a surface \(L(w_1,w_2)\) that can have elongated valleys, saddles and regions of tiny gradient. <span class="ref" data-k="s:p04:25"></span> In a narrow valley the current gradient may flip direction across it; each step looks only at the current gradient, ignores the previous direction, and so may oscillate while progressing slowly along the valley. The idea is to reuse part of the previous displacement rather than treat every step as independent. <span class="ref" data-k="s:p04:26"></span></p>
+<p>Momentum adds a part of the previous step to the current one: <span class="ref" data-k="s:p04:27"></span></p>
+\[ v_t = \mu v_{t-1} - \eta g_t, \qquad \theta_{t+1} = \theta_t + v_t \]
+<p>Here \(-\eta g_t\) is the contribution of the current gradient, \(\mu v_{t-1}\) the retained part of the previous displacement. Note that \(v\) is a displacement, not a gradient, and \(\mu\) controls how much of the past we keep. <span class="ref" data-k="s:p04:27"></span> The resulting displacement can point in a different direction from the last negative gradient, because it is the sum of past inertia and the current gradient term. <span class="ref" data-k="s:p04:28"></span></p>
+<p>The slides compare plain GD and momentum on \(L(w_1,w_2)=\tfrac12(w_1^2+8w_2^2)\) with the adjustable \(\eta\) and \(\mu\) (the snapshot shows \(\eta=0.130\), \(\mu=0.720\), after 6 steps loss 0.187). <span class="ref" data-k="s:p04:29"></span></p>
+
+<h3>Nesterov momentum</h3>
+<p>Nesterov asks: can we check the gradient slightly ahead, before the final move? From the previous displacement we estimate the next position and compute the gradient there, then correct the actual step. This is not knowing the future: the predicted point is computed from existing information. <span class="ref" data-k="s:p04:30"></span></p>
+\[ g_t = \nabla L(\theta_t + \mu v_{t-1}) \]
+<p>The key difference is where the gradient is evaluated: at the predicted point P rather than at the current \(\theta_t\). <span class="ref" data-k="s:p04:31"></span></p>
+<ul>
+<li>Plain GD: only the current gradient.</li>
+<li>Momentum: current gradient plus past displacement.</li>
+<li>Nesterov: past displacement and the gradient at the predicted point.</li>
+</ul>
+<p>Each gives a different trajectory and brings its own hyperparameters; the intuition shown does not prove that any method is universally best. <span class="ref" data-k="s:p04:32"></span></p>
+
+<h3>Adaptive optimizers</h3>
+<p>Even a good global \(\eta\) may suit coordinates differently: some weights often get large gradients, others small or rare ones. Gradient history could shape the step of each weight separately. Adaptive optimizers store information per parameter, so steps need not be equal. <span class="ref" data-k="s:p04:33"></span></p>
+<p>The flow is: current \(g_t\) plus the history for that weight, then step scaling, giving \(\Delta w_t\). Extra state is kept per parameter, different coordinates receive different displacements, and the algorithms differ in which past they remember. The idea of adaptation matters more than memorizing all equations. <span class="ref" data-k="s:p04:34"></span></p>
+<h4>Adagrad</h4>
+<p>Adagrad accumulates squared gradients per coordinate: <span class="ref" data-k="s:p04:35"></span></p>
+\[ G_t = G_{t-1} + g_t^2 \]
+<p>A large earlier gradient increases the accumulator, a larger accumulator reduces the effective next step, and rarely activated parameters may keep a larger step. Adagrad adapts the displacement per weight, not the gradient itself. <span class="ref" data-k="s:p04:35"></span></p>
+<p><b>Drawback:</b> the sum only grows, so the denominator may become very large and the effective step per coordinate very small, even when the current gradient is not small. The problem is not history itself but old contributions that are never forgotten; we want a method that favours <i>recent</i> history. <span class="ref" data-k="s:p04:36"></span></p>
+<h4>RMSprop</h4>
+<p>RMSprop uses a moving average of squares, so newer gradients have more influence: <span class="ref" data-k="s:p04:37"></span></p>
+\[ S_t = \rho S_{t-1} + (1-\rho) g_t^2 \]
+<p>Old history gradually loses weight, the accumulator can rise or fall, and the step stays adaptive when conditions change. It keeps Adagrad's idea without an endlessly growing sum. <span class="ref" data-k="s:p04:37"></span></p>
+<h4>Adadelta and Adam</h4>
+<p>Adadelta, like RMSprop, tracks a moving average of squared gradients, and additionally a moving average of squares of previous displacements; the step is based on the ratio of those two traces. RMSprop and Adadelta are related but not the same algorithm. <span class="ref" data-k="s:p04:38"></span></p>
+<p>Adam remembers both the signed gradient and its typical squared magnitude: the <i>prvi moment</i> (first moment) is the average of gradients and keeps direction and sign; the <i>drugi moment</i> (second moment) is the average of squared gradients and describes their size. From both traces Adam adapts the step of each weight. <span class="ref" data-k="s:p04:39"></span></p>
+<h4>Worked example: equal gradient, different step</h4>
+<p>With simplified Adagrad, \(|\Delta w|\approx \eta|g|/\sqrt{G}\) (stabilizing \(\varepsilon\) ignored). Take \(g=1\) and \(\eta=0.20\) for both weights. Weight A has accumulator \(G=1\), giving a step of 0.20; weight B has \(G=16\), giving 0.05. A larger previous accumulation gives a smaller step. The chart compares step lengths, not final learning quality. <span class="ref" data-k="s:p04:40"></span></p>
+
+<h3>Comparing and choosing optimizers</h3>
+<p>The slides compare plain GD, momentum and Adam on \(L(w_1,w_2)=\tfrac12(w_1^2+8w_2^2)\), start \((2;\,1.1)\), on a logarithmic loss axis. GD falls smoothly, momentum is jagged with sudden drops, Adam first falls, flattens and rises slightly mid-way, then falls again. Rates were tuned illustratively, so this is not a universal ranking; a graph of one task explains mechanisms but does not name the best optimizer. <span class="ref" data-k="s:p04:41"></span></p>
+<p>Criteria for choosing: stability and oscillations; number of updates, wall-clock time and memory cost; validation result and sensitivity to hyperparameters. No single method is best for every architecture and task. <span class="ref" data-k="s:p04:42"></span></p>
+
+<h3>Overfitting and validation</h3>
+<p>A model may keep learning the known examples ever better while getting worse on new ones. Training loss falls monotonically and flattens, validation loss falls to a minimum and then rises; the model is selected at the validation minimum. Overfitting (<i>prenaučenost</i>) is recognized from the difference between training and validation behaviour, and a falling training loss alone is no proof of good generalization. <span class="ref" data-k="s:p04:43"></span></p>
+
+<h3>Dropout</h3>
+<p>One form of regularization is making the network not always depend on the same neurons. During training a part of the activations is masked randomly; retained activations are, in common implementations, scaled accordingly; at evaluation no random mask is used. <span class="ref" data-k="s:p04:44"></span></p>
+<p>In the interactive demo with \(p=0.5\), 6 of 10 hidden units were active and the retained outputs were scaled by 2.00 (that is \(1/(1-p)\) for \(p=0.5\)). The mask changes with each pass. In real use dropout is usually placed on selected activations, not necessarily every drawn layer. <span class="ref" data-k="s:p04:44"></span></p>
+
+<h3>Batch normalization</h3>
+<p>Layers that change the distribution of activations also affect learning. During training the normalization uses statistics of the mini-batch; then a learnable scale (\(\gamma\)) and shift (\(\beta\)) are applied; at evaluation stored estimates of the statistics are normally used. <span class="ref" data-k="s:p04:45"></span></p>
+<p>In the demo the batch had mean 1.00 and variance 8.33. In evaluation the statistics are illustratively fixed to \(\mu=2\), \(\sigma^2=25\); in a real model the estimates saved during training are used. <span class="ref" data-k="s:p04:45"></span></p>
+<div class="callout"><p><b>Key idea.</b> Training and evaluation behave differently for both dropout (random mask vs none) and batch norm (batch statistics vs stored estimates). <span class="ref" data-k="s:p04:44"></span><span class="ref" data-k="s:p04:45"></span></p></div>
+
+<h3>Summary</h3>
+<table>
+<tr><th>Gradient and step</th><th>Optimizer</th><th>Additional procedures</th></tr>
+<tr><td>Learning rate, schedule, mini-batch size.</td><td>Momentum, Nesterov, Adagrad, RMSprop, Adadelta, Adam.</td><td>Validation, regularization and normalization.</td></tr>
+</table>
+<p>Good results depend on several decisions, not on a single optimizer; these are basic approaches and training involves other methods too. <span class="ref" data-k="s:p04:46"></span></p>
+</section>
+
+<section id="ch5" class="chapter">
+<h2>Hands-on I: perceptron, feedforward network, network from scratch</h2>
+<p class="lede">This chapter walks through the first three practical exercises: a perceptron written in NumPy (exercise 2), a Keras feedforward classifier for MNIST (exercise 3), and a feedforward network with backpropagation written from scratch (exercise 4). For each one we separate what the course template provides from what the student's own solution produced, and we report the real numbers that came out. The red thread is the path from a single linear unit to a trainable multilayer network. <span class="own">own explanation</span></p>
+
+<h3>Exercise 2: the perceptron</h3>
+
+<h4>2.1 What is built</h4>
+<p>A <b>perceptron</b> is the basic building block of every neural network and a simplified mathematical model of a biological neuron: it receives \(n\) input signals, computes something on them, and pushes the result through a <b>nonlinear</b> function to produce one output, the <i>aktivacija</i> (activation). <span class="ref" data-k="n:02-perceptron__perceptron:2"></span><span class="ref" data-k="n:02-perceptron__perceptron:3"></span></p>
+<p>The algorithm is: multiply every input \(x_i\) by its weight \(w_i\), sum the products, feed the sum to the activation function \(\varphi\), and the output of \(\varphi\) is the neuron's activation. <span class="ref" data-k="n:02-perceptron__perceptron:5"></span> The notebook uses the simplest possible activation, the step function: <span class="ref" data-k="n:02-perceptron__perceptron:6"></span></p>
+\[ S(x)=\begin{cases}1, & x\ge 0\\ 0, & \text{otherwise.}\end{cases} \]
+<p><span class="ref" data-k="n:02-perceptron__perceptron:7"></span></p>
+<p>In vector form the quantity sent to the activation is the dot product \(\langle \boldsymbol{x},\boldsymbol{w}\rangle=\sum_i x_i w_i\), so the activation is \(\varphi(\langle\boldsymbol{x},\boldsymbol{w}\rangle)=\varphi(\boldsymbol{x}^T\boldsymbol{w})\). <span class="ref" data-k="n:02-perceptron__perceptron:8"></span></p>
+
+<h4>2.2 Task template: the provided classes</h4>
+<p>The instructor supplies an abstract base class <code>Perceptron</code> (defaults <code>lr=0.5</code>, <code>epochs=100</code>) with a concrete <code>predict</code> (step function via <code>np.dot(self.weights, x)</code>), an <code>evaluate</code> (accuracy = correct / total) and an abstract <code>fit</code>. <span class="ref" data-k="n:02-perceptron__perceptron:11"></span> Cells marked "Do not change" are the instructor's <span class="ref" data-k="n:02-perceptron__perceptron:11"></span><span class="ref" data-k="n:02-perceptron__perceptron:13"></span>; the student's own implementation work is the averaged perceptron. <span class="ref" data-k="n:02-perceptron__perceptron:15"></span></p>
+<p>The provided <code>SimplePerceptron.fit</code> initialises weights with <code>np.random.randn</code>, shuffles the data every epoch, and updates only when the prediction is wrong: <span class="ref" data-k="n:02-perceptron__perceptron:13"></span></p>
+<pre><code>prediction = 0 if np.dot(self.weights, x) &lt; 0 else 1
+if prediction != label:
+    self.weights += self.learning_rate * (label - prediction) * x
+self.weight_history.append(np.copy(self.weights))   # once per epoch<span class="ref" data-k="n:02-perceptron__perceptron:13"></span></code></pre>
+<p>This is the learning rule \(\boldsymbol{w}\leftarrow\boldsymbol{w}+\eta\,(y-\hat y)\,\boldsymbol{x}\), applied only on misclassified examples. <span class="ref" data-k="n:02-perceptron__perceptron:39"></span></p>
+
+<h4>2.3 Student solution: AveragedPerceptron (Zadatak 1)</h4>
+<p>The student's <code>AveragedPerceptron</code> uses exactly the same updates, but keeps a running sum of the weight vector after <i>every</i> example (updated or not) and at the end replaces the weights with that sum divided by the number of steps: <span class="ref" data-k="n:02-perceptron__perceptron:15"></span></p>
+<pre><code>if prediction != label:
+    self.weights += self.learning_rate * (label - prediction) * x
+weight_sum += self.weights
+steps += 1
+...
+self.weights = weight_sum / steps<span class="ref" data-k="n:02-perceptron__perceptron:15"></span></code></pre>
+<div class="callout"><b>Key idea.</b> The simple perceptron jumps to a new separating line after every mistake, so its final accuracy depends on which example it happened to stop on. Averaging all the weight vectors visited smooths out these jumps. <span class="ref" data-k="n:02-perceptron__perceptron:28"></span></div>
+
+<h4>2.4 Experiment on Breast Cancer Wisconsin</h4>
+<p>The dataset has 569 instances and 30 numeric features (212 malignant, 357 benign, no missing values); labels are 0 = malignant and 1 = benign. <span class="ref" data-k="n:02-perceptron__perceptron:19"></span><span class="ref" data-k="n:02-perceptron__perceptron:20"></span> The experiment shuffles the data, uses a 50/50 train/test split, repeats it 10 times for each epoch count in \(0,5,\dots,150\), and averages the test accuracy. The features are not scaled. <span class="ref" data-k="n:02-perceptron__perceptron:24"></span></p>
+<p>Printed result at 150 epochs (mean test accuracy of the last setting): <b>averaged 0.93, simple 0.89</b>. <span class="ref" data-k="n:02-perceptron__perceptron:24"></span></p>
+<p><b>What the figure shows (cell 27).</b> The line plot "perceptron" has epochs on the x-axis and accuracy on the y-axis (0.4 to 1). The averaged curve starts near 0.52, jumps to about 0.86 by epoch 5, reaches about 0.91 by epoch 10 and then stays flat around 0.91 to 0.92. The simple curve starts near 0.58, reaches about 0.82 at epoch 10 and afterwards oscillates strongly between about 0.81 and 0.90 for the whole run. <span class="ref" data-k="n:02-perceptron__perceptron:27"></span></p>
+<p>The student's written answer to Zadatak 1 reports mean test accuracy plus or minus standard deviation over 40 repetitions: <span class="ref" data-k="n:02-perceptron__perceptron:28"></span></p>
+<table>
+<thead><tr><th>epochs</th><th>simple</th><th>averaged</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>0.618 ± 0.212</td><td>0.425 ± 0.074</td></tr>
+<tr><td>5</td><td>0.795 ± 0.135</td><td>0.868 ± 0.024</td></tr>
+<tr><td>20</td><td>0.831 ± 0.124</td><td>0.913 ± 0.014</td></tr>
+<tr><td>50</td><td>0.875 ± 0.068</td><td>0.918 ± 0.010</td></tr>
+<tr><td>150</td><td>0.885 ± 0.042</td><td>0.917 ± 0.013</td></tr>
+</tbody>
+</table>
+<p><span class="ref" data-k="n:02-perceptron__perceptron:28"></span></p>
+<p>The student's conclusions: <span class="ref" data-k="n:02-perceptron__perceptron:28"></span></p>
+<ul>
+<li>Averaged is better from about 5 epochs on, by roughly 3 to 8 percentage points, and its standard deviation is 3 to 9 times smaller. <span class="ref" data-k="n:02-perceptron__perceptron:28"></span></li>
+<li>The data are unscaled and not perfectly linearly separable, so the simple perceptron never converges and keeps oscillating. <span class="ref" data-k="n:02-perceptron__perceptron:28"></span></li>
+<li>Exception: after one epoch averaged is worse (0.425), because the average still contains the random initial weights and early bad weights. <span class="ref" data-k="n:02-perceptron__perceptron:28"></span></li>
+<li>Cost: one extra vector addition per example and one extra stored vector, negligible. <span class="ref" data-k="n:02-perceptron__perceptron:28"></span></li>
+</ul>
+<div class="callout"><b>Pitfall.</b> The table reports 40 repetitions while the code in the notebook runs 10, and the notebook does not explain the mismatch, so <span class="own">the table most likely comes from a different run</span>. The two sets of numbers agree in trend, not digit by digit. <span class="ref" data-k="n:02-perceptron__perceptron:24"></span><span class="ref" data-k="n:02-perceptron__perceptron:28"></span></div>
+
+<h4>2.5 The 2D example and the geometry of learning (Zadatak 2)</h4>
+<p>With two features, classification becomes drawing a line that separates two classes. A perceptron can only classify <i>linearly separable</i> sets, because it computes a linear combination of the features; in higher dimensions it finds a hyperplane, which always splits space in two, hence binary classification only. <span class="ref" data-k="n:02-perceptron__perceptron:29"></span></p>
+<p>The demo uses <code>make_blobs(n_features=2, centers=2, n_samples=1000, random_state=18, cluster_std=4)</code>; the two clusters (centred near (2, 1) and (9, -7)) overlap substantially. <span class="ref" data-k="n:02-perceptron__perceptron:31"></span> A single <code>SimplePerceptron</code> with a bias column (<code>np.column_stack((X, b))</code>) is trained for the default 100 epochs. <span class="ref" data-k="n:02-perceptron__perceptron:32"></span></p>
+<p>Results: weights \((w_1,w_2,b)=(5.513,\,-3.770,\,-30.879)\), training accuracy <b>0.799</b>, decision line through (0, -8.19) and (10, 6.43). <span class="ref" data-k="n:02-perceptron__perceptron:33"></span><span class="ref" data-k="n:02-perceptron__perceptron:34"></span><span class="ref" data-k="n:02-perceptron__perceptron:36"></span> The weights differ between runs because there is no seed. <span class="ref" data-k="n:02-perceptron__perceptron:33"></span></p>
+<p><b>What the figures show.</b> The left plot ("truth") shows the 1000 points with the red decision line rising to the right; points above-left are mostly purple, below-right mostly yellow, with a number of errors near the line. The right plot ("prediction") colours the points by the predicted class and the split follows the red line exactly. <span class="ref" data-k="n:02-perceptron__perceptron:37"></span> The animation of <code>weight_history</code> shows the line rotating and shifting epoch by epoch; only the last frame ("iteration: 100", a line nearly identical to the one above) is kept in the saved output. <span class="ref" data-k="n:02-perceptron__perceptron:38"></span></p>
+<p>The student's written answer to Zadatak 2 gives the geometry: <span class="ref" data-k="n:02-perceptron__perceptron:39"></span></p>
+<ul>
+<li>The weights define a hyperplane \(\langle\boldsymbol{w},\boldsymbol{x}\rangle=0\) through the origin with \(\boldsymbol{w}\) as its normal vector; points with \(\langle\boldsymbol{w},\boldsymbol{x}\rangle\ge 0\) are class 1. <span class="ref" data-k="n:02-perceptron__perceptron:39"></span></li>
+<li>A class-1 example classified as 0 moves \(\boldsymbol{w}\) <i>towards</i> \(\boldsymbol{x}\); a class-0 example classified as 1 moves \(\boldsymbol{w}\) <i>away</i> from \(\boldsymbol{x}\); correct examples change nothing. <span class="ref" data-k="n:02-perceptron__perceptron:39"></span></li>
+<li>If the classes are linearly separable, the perceptron convergence theorem guarantees a perfect separating hyperplane in finitely many steps; otherwise the weights oscillate, which is why the averaged version works better. <span class="ref" data-k="n:02-perceptron__perceptron:39"></span></li>
+</ul>
+<p>To draw the line from weights \((w_1,w_2,b)\), solve \(w_1x_1+w_2x_2+b=0\): <span class="ref" data-k="n:02-perceptron__perceptron:39"></span></p>
+\[ x_2=-\frac{w_1}{w_2}\,x_1-\frac{b}{w_2}, \qquad w_2\ne 0. \]
+<p><span class="ref" data-k="n:02-perceptron__perceptron:39"></span> That is exactly what <code>calc_hyperplane</code> computes (<code>-(w[2] + x * w[0]) / w[1]</code>). <span class="ref" data-k="n:02-perceptron__perceptron:35"></span><span class="ref" data-k="n:02-perceptron__perceptron:39"></span></p>
+<p><b>Why a bias?</b> Without it the boundary \(w_1x_1+w_2x_2=0\) always passes through the origin and can only rotate. The bias shifts the line parallel to itself (intercept \(-b/w_2\)); equivalently it is an activation threshold, the neuron fires when \(\langle\boldsymbol{w},\boldsymbol{x}\rangle\ge -b\). It is implemented by appending a constant input 1 to every example, and its weight is learned like any other. <span class="ref" data-k="n:02-perceptron__perceptron:39"></span><span class="ref" data-k="n:02-perceptron__perceptron:21"></span></p>
+<div class="callout"><b>What to learn.</b> (1) A perceptron is a linear classifier. (2) Learning means moving a hyperplane, and only mistakes cause movement. (3) On non-separable data, plain perceptron training never settles; averaging the weight history is a cheap fix that gave about 0.92 versus 0.89 test accuracy in the student's 40-run table (cell 28); the printed 10-run result was 0.93 vs 0.89 (cell 24).<span class="ref" data-k="n:02-perceptron__perceptron:24"></span> (4) Always include a bias input. <span class="ref" data-k="n:02-perceptron__perceptron:28"></span><span class="ref" data-k="n:02-perceptron__perceptron:39"></span></div>
+<div class="callout"><b>Pitfall.</b> In the breast cancer experiment the bias column is stacked on but then cut off again by the slicing <code>[:, :-2]</code> (the author's own comment says to use <code>-1</code> to keep the bias). So that experiment trains without a bias, whereas the 2D experiment uses one. <span class="ref" data-k="n:02-perceptron__perceptron:24"></span><span class="ref" data-k="n:02-perceptron__perceptron:32"></span></div>
+
+<h3>Exercise 3: feedforward network for MNIST</h3>
+
+<h4>3.1 Why go beyond the perceptron</h4>
+<p>The limitations of the perceptron are: it cannot learn a problem that is not linearly separable, its output takes only the values 0 and 1, and a small change of input can cause a large change of output. Feedforward networks, in contrast, can learn non-linear boundaries. <span class="ref" data-k="n:03-feedforward__feedforward:5"></span><span class="ref" data-k="n:03-feedforward__feedforward:6"></span></p>
+<p>A feedforward network has an input layer, hidden layers and an output layer. Neurons in a layer share the same activation function, layers are <i>potpuno povezani</i> (fully connected, FC), and every neuron passes its value only forward to higher layers. <span class="ref" data-k="n:03-feedforward__feedforward:9"></span> The notebook shows four common activations: sigmoid \(1/(1+e^{-z})\), tanh, ReLU \(\max(0,z)\) and leaky ReLU \(\max(\varepsilon z,z)\) with \(\varepsilon\ll 1\). <span class="ref" data-k="n:03-feedforward__feedforward:10"></span></p>
+
+<h4>3.2 Task template: data and the reference model</h4>
+<p><b>MNIST</b> consists of 70000 grayscale images of 28x28 pixels in 10 classes (digits 0 to 9), the "Hello World" of deep learning; the test set contains digits written by people whose handwriting is <i>not</i> in the training set. <span class="ref" data-k="n:03-feedforward__feedforward:12"></span><span class="ref" data-k="n:03-feedforward__feedforward:13"></span> Shapes: training <code>(60000, 28, 28)</code>, test <code>(10000, 28, 28)</code>. <span class="ref" data-k="n:03-feedforward__feedforward:15"></span> Pixels are <code>uint8</code> in [0, 255] and are converted to <code>float32</code> in [0, 1] by dividing by 255. <span class="ref" data-k="n:03-feedforward__feedforward:20"></span><span class="ref" data-k="n:03-feedforward__feedforward:21"></span><span class="ref" data-k="n:03-feedforward__feedforward:22"></span></p>
+<p>The first 25 training images read 5 0 4 1 9 / 2 1 3 1 4 / 3 5 3 6 1 / 7 2 8 6 9 / 4 0 9 1 1, and the first image (a 5) has black borders. <span class="ref" data-k="n:03-feedforward__feedforward:17"></span><span class="ref" data-k="n:03-feedforward__feedforward:19"></span> The dataset-wide maximum pixel value is 255.<span class="ref" data-k="n:03-feedforward__feedforward:20"></span> The maximum of the first image itself is not printed.</p>
+<p>The reference model: <span class="ref" data-k="n:03-feedforward__feedforward:26"></span></p>
+<pre><code>model = tf.keras.Sequential([
+    tf.keras.Input(shape=(28, 28)),
+    tf.keras.layers.Flatten(),
+    tf.keras.layers.Dense(64, activation='relu'),
+    tf.keras.layers.Dense(64, activation='relu'),
+    tf.keras.layers.Dense(10, activation='softmax')
+])<span class="ref" data-k="n:03-feedforward__feedforward:26"></span></code></pre>
+<p>The summary lists 55,050 trainable parameters: Dense(64) on 784 inputs has \(784\cdot 64+64=50{,}240\), the second Dense(64) has 4,160 and the output layer has 650. <span class="ref" data-k="n:03-feedforward__feedforward:28"></span><span class="ref" data-k="n:03-feedforward__feedforward:29"></span></p>
+<p><b>Softmax</b> models a probability distribution over classes and is used in the output layer of multi-class classification. <span class="ref" data-k="n:03-feedforward__feedforward:27"></span> The loss is <b>categorical cross-entropy</b>, which "measures the difference of two distributions" and requires one-hot labels (<code>tf.keras.utils.to_categorical</code>): <span class="ref" data-k="n:03-feedforward__feedforward:33"></span><span class="ref" data-k="n:03-feedforward__feedforward:34"></span></p>
+\[ L(\hat{\boldsymbol y},\boldsymbol y)=-\sum_{i=0}^{9}y_i\log\hat y_i \]
+<p><span class="ref" data-k="n:03-feedforward__feedforward:33"></span> For example the label 5 becomes <code>[0,0,0,0,0,1,0,0,0,0]</code>. <span class="ref" data-k="n:03-feedforward__feedforward:36"></span></p>
+<p>Compile: <code>loss='categorical_crossentropy'</code>, <code>optimizer='sgd'</code> <span class="own">(Keras default learning rate, 0.01; own explanation)</span>,<code>metrics=['accuracy']</code>; <code>loss</code> is what is minimised, <code>optimizer</code> says how weights are updated, <code>metrics</code> are monitored. <span class="ref" data-k="n:03-feedforward__feedforward:31"></span><span class="ref" data-k="n:03-feedforward__feedforward:32"></span> <b>SGD</b> updates the weights in the direction of the negative gradient: <span class="ref" data-k="n:03-feedforward__feedforward:40"></span></p>
+\[ \boldsymbol{w}^{(k+1)}\leftarrow\boldsymbol{w}^{(k)}-\alpha\,\nabla_{\boldsymbol w}J\big(\boldsymbol{w}^{(k)};\text{data}\big), \]
+<p>where \(J\) is the average loss on the data and \(\alpha\) the learning rate. <span class="ref" data-k="n:03-feedforward__feedforward:40"></span></p>
+
+<h4>3.3 Template results</h4>
+<p>Training is <code>fit(..., epochs=10, batch_size=32)</code>, i.e. 1875 steps per epoch, with no validation split. <span class="ref" data-k="n:03-feedforward__feedforward:39"></span> The returned <code>History</code> object stores per-epoch loss and metrics in <code>.history</code>. <span class="ref" data-k="n:03-feedforward__feedforward:38"></span></p>
+<table>
+<thead><tr><th>Epoch</th><th>train accuracy</th><th>train loss</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>0.8082</td><td>0.7210</td></tr>
+<tr><td>2</td><td>0.9071</td><td>0.3242</td></tr>
+<tr><td>5</td><td>0.9397</td><td>0.2074</td></tr>
+<tr><td>10</td><td>0.9613</td><td>0.1352</td></tr>
+</tbody>
+</table>
+<p><span class="ref" data-k="n:03-feedforward__feedforward:39"></span></p>
+<p><b>Learning curves (figure, cell 41).</b> The loss falls steeply from about 0.72 to 0.32 between epochs 1 and 2 and then flattens slowly; accuracy rises from about 0.81 to 0.91 and then creeps upward. It is still rising at epoch 10, so the model has not yet converged. <span class="ref" data-k="n:03-feedforward__feedforward:41"></span></p>
+<p>Test evaluation: loss <b>0.1345</b>, accuracy <b>96.09%</b>. <span class="ref" data-k="n:03-feedforward__feedforward:43"></span> For test sample 0 (true label 7) the softmax output gives probability 0.9958 to class 7 and tiny values elsewhere, so <code>argmax</code> returns 7. <span class="ref" data-k="n:03-feedforward__feedforward:44"></span><span class="ref" data-k="n:03-feedforward__feedforward:45"></span> The first three predictions are 7, 2, 1; the first prediction matches the true label 7.<span class="ref" data-k="n:03-feedforward__feedforward:45"></span> The labels of samples 1 and 2 are not printed in the notebook. <span class="ref" data-k="n:03-feedforward__feedforward:49"></span></p>
+<p><b>Confusion matrix (figure, cell 50).</b> The heatmap is drawn on the transposed matrix, so rows are predicted digits and columns are true digits. The diagonal (correct counts for digits 0 to 9) is 968, 1116, 989, 974, 945, 842, 927, 975, 925, 948, which sums to 9609 = 96.09% of 10000. The biggest confusions are true 4 predicted as 9 (22), true 9 as 4 (19), true 7 as 9 (17) and true 7 as 2 (16). <span class="ref" data-k="n:03-feedforward__feedforward:50"></span></p>
+
+<h4>3.4 Student solution (Vježba 3, self-study task)</h4>
+<p>The student's notebook gives three tasks: (1) train a feedforward network with <b>three</b> hidden layers on MNIST using <code>sparse_categorical_crossentropy</code> instead of <code>categorical_crossentropy</code>; (2) show a random sample of 18 misclassified test images together with the predicted probability distribution over classes; (3) compare the average "confidence" (the probability assigned to the predicted class) on misclassified versus correctly classified test examples. <span class="ref" data-k="n:03-feedforward__DrazenBaric_Vj03:2"></span></p>
+<p><b>Solution 1.</b> The student adds a third <code>Dense(64, relu)</code> layer and compiles with the sparse loss, which takes integer labels directly, so the one-hot step disappears (<code>fit(X_train, y_train, ...)</code>). Optimizer is <code>sgd</code>, batch size 32, 10 epochs. <span class="ref" data-k="n:03-feedforward__DrazenBaric_Vj03:6"></span><span class="ref" data-k="n:03-feedforward__DrazenBaric_Vj03:7"></span><span class="ref" data-k="n:03-feedforward__DrazenBaric_Vj03:8"></span></p>
+<table>
+<thead><tr><th>Epoch</th><th>train accuracy</th><th>train loss</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>0.7748</td><td>0.7553</td></tr>
+<tr><td>5</td><td>0.9516</td><td>0.1658</td></tr>
+<tr><td>10</td><td>0.9710</td><td>0.0986</td></tr>
+</tbody>
+</table>
+<p><span class="ref" data-k="n:03-feedforward__DrazenBaric_Vj03:8"></span> Test result: loss <b>0.1118</b>, accuracy <b>96.54%</b>, slightly better than the two-hidden-layer template (96.09%), though the two runs differ in more than one respect and are single runs. <span class="ref" data-k="n:03-feedforward__DrazenBaric_Vj03:9"></span><span class="ref" data-k="n:03-feedforward__feedforward:43"></span></p>
+<p><b>Solution 2.</b> The code computes <code>probs = model.predict(X_test)</code>, takes the <code>argmax</code>, selects the indices where it differs from the label, draws 18 at random and plots each as a pair: the image (title "true -&gt; predicted") and a bar chart of the 10 class probabilities. <span class="ref" data-k="n:03-feedforward__DrazenBaric_Vj03:11"></span></p>
+<pre><code>probs = model.predict(X_test)
+pred = probs.argmax(axis=1)
+wrong = np.where(pred != y_test)[0]
+sample = np.random.choice(wrong, 18, replace=False)<span class="ref" data-k="n:03-feedforward__DrazenBaric_Vj03:11"></span></code></pre>
+<p><b>What the figure shows.</b> The sample is random, so it changes per run. In the saved run, many errors are split between two or three classes, for example 2 -&gt; 8 with both bars near 0.40, 4 -&gt; 9 with about 0.60 versus 0.40, 5 -&gt; 3 with about 0.57 versus 0.37. A few are confident mistakes, such as 9 -&gt; 3 with about 0.97 and 4 -&gt; 9 with about 0.93. <span class="ref" data-k="n:03-feedforward__DrazenBaric_Vj03:11"></span></p>
+<p><b>Solution 3.</b> Confidence is <code>probs.max(axis=1)</code>, averaged separately over wrong and correct predictions: <span class="ref" data-k="n:03-feedforward__DrazenBaric_Vj03:13"></span></p>
+<table>
+<thead><tr><th>group</th><th>mean confidence</th></tr></thead>
+<tbody>
+<tr><td>misclassified (pogrešno klasificirani)</td><td>0.7096</td></tr>
+<tr><td>correctly classified (dobro klasificirani)</td><td>0.9745</td></tr>
+</tbody>
+</table>
+<p><span class="ref" data-k="n:03-feedforward__DrazenBaric_Vj03:13"></span></p>
+<div class="callout"><b>What to learn.</b> The model is much less sure of its mistakes (0.71 versus 0.97), so the softmax maximum is a useful signal for flagging doubtful predictions. But 0.71 is still fairly high, and the bar charts show some wrong predictions at over 0.9, so softmax confidence is not a guarantee of correctness. The notebook itself gives only the two numbers and no written conclusion; the interpretation here is ours. <span class="ref" data-k="n:03-feedforward__DrazenBaric_Vj03:13"></span><span class="ref" data-k="n:03-feedforward__DrazenBaric_Vj03:11"></span> <span class="own">own explanation</span></div>
+<div class="callout"><b>Pitfall.</b> The sparse loss expects integer labels and the non-sparse one expects one-hot vectors. Mixing them up is a classic shape error. <span class="own">Both compute the same cross-entropy \(-\sum y_i\log\hat y_i\); only the label encoding differs.</span> <span class="ref" data-k="n:03-feedforward__DrazenBaric_Vj03:8"></span><span class="ref" data-k="n:03-feedforward__feedforward:33"></span></div>
+
+<h3>Exercise 4: a network from scratch</h3>
+
+<h4>4.1 What is built</h4>
+<p>This exercise implements a fully connected network in plain NumPy for MNIST, adapted from Michael Nielsen's <i>Neural Networks and Deep Learning</i>, and then the same architecture in Keras. <span class="ref" data-k="n:04-nn-from-scratch__nn_from_scratch:0"></span><span class="ref" data-k="n:04-nn-from-scratch__nn_from_scratch:30"></span> The <code>jdc</code> package provides the <code>%%add_to Network</code> cell magic that lets the class be defined across several cells. <span class="ref" data-k="n:04-nn-from-scratch__nn_from_scratch:2"></span><span class="ref" data-k="n:04-nn-from-scratch__nn_from_scratch:23"></span></p>
+
+<h4>4.2 Task template: the building blocks</h4>
+<p><b>Sigmoid</b> and its derivative. \(\sigma(z)=\frac{1}{1+e^{-z}}\), and by the chain rule \(\sigma'(z)=\sigma(z)(1-\sigma(z))\). <span class="ref" data-k="n:04-nn-from-scratch__nn_from_scratch:6"></span><span class="ref" data-k="n:04-nn-from-scratch__nn_from_scratch:12"></span> Check: <code>sigmoid(np.array([1.25, 10, -5]))</code> returns <code>[0.77729986, 0.9999546, 0.00669285]</code>. <span class="ref" data-k="n:04-nn-from-scratch__nn_from_scratch:9"></span></p>
+<p><b>Cross-entropy cost.</b> The loss is \(L=-\sum_i\big(y_i\log\hat y_i+(1-y_i)\log(1-\hat y_i)\big)\), implemented in <code>CrossEntropyCost.fn</code> with <code>np.nan_to_num</code> for numerical stability (NaN to 0, infinity to the largest float). The output-layer error is simply <code>delta = a - y</code>. <span class="ref" data-k="n:04-nn-from-scratch__nn_from_scratch:13"></span><span class="ref" data-k="n:04-nn-from-scratch__nn_from_scratch:14"></span><span class="ref" data-k="n:04-nn-from-scratch__nn_from_scratch:15"></span></p>
+<p>Worked example: for the target \(y=(0,0,1)\), an output \(a=(0.25,0.25,0.9)\) costs <b>0.6807</b>, while the less confident \(a=(0.25,0.25,0.5)\) costs <b>1.2685</b>. Lower confidence in the correct class means a larger loss. <span class="ref" data-k="n:04-nn-from-scratch__nn_from_scratch:17"></span><span class="ref" data-k="n:04-nn-from-scratch__nn_from_scratch:18"></span></p>
+<p><b>Initialisation.</b> Biases are drawn from \(\mathcal N(0,1)\); weights from \(\mathcal N(0,\tfrac{2}{n_{in}})\), the <i>He normal</i> initialisation, where \(n_{in}\) is the number of incoming connections of a neuron: <span class="ref" data-k="n:04-nn-from-scratch__nn_from_scratch:22"></span></p>
+<pre><code>self.biases  = [np.random.randn(y, 1) for y in self.sizes[1:]]
+self.weights = [np.random.randn(y, x)*(np.sqrt(2/x))
+                for x, y in zip(self.sizes[:-1], self.sizes[1:])]<span class="ref" data-k="n:04-nn-from-scratch__nn_from_scratch:23"></span></code></pre>
+<p>For <code>Network([4,3,2])</code> the weight matrices have shapes \(3\times4\) and \(2\times3\) and the biases are column vectors of lengths 3 and 2 (the notebook prints the random values). <span class="ref" data-k="n:04-nn-from-scratch__nn_from_scratch:25"></span><span class="ref" data-k="n:04-nn-from-scratch__nn_from_scratch:26"></span><span class="ref" data-k="n:04-nn-from-scratch__nn_from_scratch:27"></span></p>
+<p><b>Feedforward.</b> For simplicity all layers use sigmoid: \(a^{(l)}=\sigma(W^{(l)}a^{(l-1)}+b^{(l)})\). <span class="ref" data-k="n:04-nn-from-scratch__nn_from_scratch:28"></span><span class="ref" data-k="n:04-nn-from-scratch__nn_from_scratch:29"></span> The prediction is the <code>argmax</code> of the 10 outputs; labels are one-hot, so the true digit is <code>np.argmax(y)</code>, and <code>evaluate</code> counts the correct ones. <span class="ref" data-k="n:04-nn-from-scratch__nn_from_scratch:30"></span><span class="ref" data-k="n:04-nn-from-scratch__nn_from_scratch:31"></span></p>
+<p><b>SGD with mini-batches.</b> Loss \(L\) measures the error on one example; cost \(J\) is the average loss over the data. <span class="ref" data-k="n:04-nn-from-scratch__nn_from_scratch:36"></span> Gradient descent updates all parameters \(\boldsymbol\theta\): <span class="ref" data-k="n:04-nn-from-scratch__nn_from_scratch:37"></span></p>
+\[ \boldsymbol{\theta}^{(k+1)}=\boldsymbol{\theta}^{(k)}-\eta\,\nabla_\theta J\big(\boldsymbol{\theta}^{(k)};\mathcal D_{train}\big). \]
+<p><span class="ref" data-k="n:04-nn-from-scratch__nn_from_scratch:37"></span> The stochastic version replaces the full gradient by an estimate on a mini-batch of \(m\) examples, \(\hat{\boldsymbol g}=\frac1m\nabla_\theta\sum_{i=1}^m L(\hat y_i,y_i)\). <span class="ref" data-k="n:04-nn-from-scratch__nn_from_scratch:38"></span> In code, <code>SGD_update</code> sums the per-example gradients from <code>backprop</code> and subtracts <code>(eta / len(mini_batch)) * nabla</code>. <code>fit</code> shuffles the data each epoch, cuts it into mini-batches and calls <code>SGD_update</code> on each. <span class="ref" data-k="n:04-nn-from-scratch__nn_from_scratch:34"></span><span class="ref" data-k="n:04-nn-from-scratch__nn_from_scratch:39"></span></p>
+<p><b>Backpropagation.</b> It computes the gradient for each example and rests on the chain rule. <span class="ref" data-k="n:04-nn-from-scratch__nn_from_scratch:40"></span> The code first does a forward pass that stores all weighted sums <code>zs</code> and activations, then a backward pass from the last layer to the first: <span class="ref" data-k="n:04-nn-from-scratch__nn_from_scratch:42"></span></p>
+<pre><code>delta = cost.delta(zs[-1], activations[-1], y) * sigmoid_derivacija(zs[-1])
+nabla_b[-1] = delta
+nabla_w[-1] = np.dot(delta, activations[-2].transpose())
+for l in range(2, self.num_layers):
+    sp = sigmoid_derivacija(zs[-l])
+    delta = np.dot(self.weights[-l+1].transpose(), delta) * sp
+    nabla_b[-l] = delta
+    nabla_w[-l] = np.dot(delta, activations[-l-1].transpose())<span class="ref" data-k="n:04-nn-from-scratch__nn_from_scratch:42"></span></code></pre>
+<p>In words: the error \(\delta\) of a layer is the next layer's \(\delta\) sent back through the transposed weights and multiplied elementwise by \(\sigma'(z)\); the bias gradient is \(\delta\) and the weight gradient is \(\delta\) times the previous layer's activation. <span class="ref" data-k="n:04-nn-from-scratch__nn_from_scratch:42"></span></p>
+<div class="callout"><b>Key idea.</b> Backpropagation is just the chain rule applied layer by layer from the output backwards, reusing the values saved in the forward pass. <span class="ref" data-k="n:04-nn-from-scratch__nn_from_scratch:40"></span><span class="ref" data-k="n:04-nn-from-scratch__nn_from_scratch:42"></span></div>
+
+<h4>4.3 Template results: NumPy versus Keras</h4>
+<p>Data preparation: pixels are scaled to [0, 1], each image is reshaped to a \(784\times1\) column vector, and each label becomes a one-hot \(10\times1\) vector. <span class="ref" data-k="n:04-nn-from-scratch__nn_from_scratch:44"></span><span class="ref" data-k="n:04-nn-from-scratch__nn_from_scratch:48"></span><span class="ref" data-k="n:04-nn-from-scratch__nn_from_scratch:50"></span> The network is <code>Network([784, 30, 10])</code> trained for 15 epochs with mini-batch size 64 and learning rate \(\eta=1.0\). <span class="ref" data-k="n:04-nn-from-scratch__nn_from_scratch:52"></span><span class="ref" data-k="n:04-nn-from-scratch__nn_from_scratch:53"></span></p>
+<p>NumPy network: test accuracy rises from 90.34% (epoch 1) through 93.40% (epoch 5) and 94.56% (epoch 10) to <b>95.11%</b> (epoch 15), while training accuracy goes from 89.97% to 95.83%. Training took 129 s, i.e. 8.6 s per epoch. The train and test curves stay close, so there is no visible overfitting. <span class="ref" data-k="n:04-nn-from-scratch__nn_from_scratch:54"></span></p>
+<p>The same model in Keras: <code>Flatten</code>, <code>Dense(30, sigmoid)</code>, <code>Dense(10, sigmoid)</code>, both with He-normal kernels and N(0,1) biases (seed 7), <code>categorical_crossentropy</code>, <code>SGD(learning_rate=1.0)</code>, batch 64, 15 epochs. <span class="ref" data-k="n:04-nn-from-scratch__nn_from_scratch:56"></span><span class="ref" data-k="n:04-nn-from-scratch__nn_from_scratch:57"></span><span class="ref" data-k="n:04-nn-from-scratch__nn_from_scratch:58"></span> Result: training accuracy 98.14% (loss 0.0621) and validation accuracy 96.59% (loss 0.1172) at epoch 15, in 46 s (3.1 s per epoch); <code>evaluate</code> gives <b>96.59%</b>. <span class="ref" data-k="n:04-nn-from-scratch__nn_from_scratch:59"></span><span class="ref" data-k="n:04-nn-from-scratch__nn_from_scratch:60"></span><span class="ref" data-k="n:04-nn-from-scratch__nn_from_scratch:61"></span></p>
+<table>
+<thead><tr><th></th><th>NumPy from scratch</th><th>Keras</th></tr></thead>
+<tbody>
+<tr><td>final test accuracy</td><td>95.11%</td><td>96.59%</td></tr>
+<tr><td>final train accuracy</td><td>95.83%</td><td>98.14%</td></tr>
+<tr><td>time per epoch</td><td>8.6 s</td><td>3.1 s</td></tr>
+</tbody>
+</table>
+<p><span class="ref" data-k="n:04-nn-from-scratch__nn_from_scratch:54"></span><span class="ref" data-k="n:04-nn-from-scratch__nn_from_scratch:59"></span><span class="ref" data-k="n:04-nn-from-scratch__nn_from_scratch:60"></span><span class="ref" data-k="n:04-nn-from-scratch__nn_from_scratch:61"></span></p>
+<p>In the Keras log the validation loss bottoms out around epoch 9 (0.1142) and then fluctuates (0.1313 at epoch 12) while the training loss keeps falling, a mild sign of overfitting. <span class="ref" data-k="n:04-nn-from-scratch__nn_from_scratch:59"></span> The notebook does not comment on why Keras is faster and more accurate; the speed gap is plausibly vectorised batch computation versus the per-example Python loop in <code>SGD_update</code>. <span class="own">own explanation</span></p>
+<p>Two code smells the template carries: <code>fit</code> uses the global <code>train_data</code> instead of its <code>training_data</code> argument to compute training accuracy, and it evaluates on the full training set after every epoch. <span class="ref" data-k="n:04-nn-from-scratch__nn_from_scratch:34"></span></p>
+<p>For scale, this network has \(784\cdot30+30=23{,}550\) plus \(30\cdot10+10=310\) parameters, 23,860 in total. <span class="own">own explanation</span></p>
+
+<h4>4.4 Student solution: weight initialisation comparison (Zadatak 1)</h4>
+<p>The task template asks for two experiments, and the student's own notebook is the only place with answers (the template notebook leaves both tasks and its last code cell empty). <span class="ref" data-k="n:04-nn-from-scratch__nn_from_scratch:63"></span><span class="ref" data-k="n:04-nn-from-scratch__nn_from_scratch:64"></span><span class="ref" data-k="n:04-nn-from-scratch__nn_from_scratch:65"></span> Task 1: initialise the weights with (a) \(\mathcal N(0,1)\) and (b) \(\mathcal N(0,\frac1{n_{in}})\) (<i>LeCun normal</i>), and plot test accuracy against epochs for He, (a) and (b) on one graph. <span class="ref" data-k="n:04-nn-from-scratch__DrazenBaric_Vj04:2"></span></p>
+<p>The student rewrote <code>Network.__init__</code> to take an <code>init</code> argument that sets the weight scale: <span class="ref" data-k="n:04-nn-from-scratch__DrazenBaric_Vj04:4"></span></p>
+<pre><code>scale = {'he':     lambda x: np.sqrt(2/x),
+         'normal': lambda x: 1.0,
+         'lecun':  lambda x: np.sqrt(1/x)}[init]
+self.weights = [np.random.randn(y, x) * scale(x) for x, y in zip(sizes[:-1], sizes[1:])]<span class="ref" data-k="n:04-nn-from-scratch__DrazenBaric_Vj04:4"></span></code></pre>
+<p>and made <code>fit</code> return the per-epoch test accuracy. The three networks (784-30-10, sigmoid, 15 epochs, batch 64, \(\eta=1.0\), seeds fixed to 7) were trained in a loop. <span class="ref" data-k="n:04-nn-from-scratch__DrazenBaric_Vj04:4"></span><span class="ref" data-k="n:04-nn-from-scratch__DrazenBaric_Vj04:7"></span><span class="ref" data-k="n:04-nn-from-scratch__DrazenBaric_Vj04:9"></span></p>
+<table>
+<thead><tr><th>Initialisation</th><th>test acc. epoch 1</th><th>epoch 5</th><th>epoch 15</th></tr></thead>
+<tbody>
+<tr><td>He normal, \(\mathrm{Var}=2/n_{in}\)</td><td>90.63%</td><td>93.68%</td><td>95.20%</td></tr>
+<tr><td>LeCun normal (b), \(\mathrm{Var}=1/n_{in}\)</td><td>90.68%</td><td>93.75%</td><td>95.16%</td></tr>
+<tr><td>unit normal (a), \(\mathrm{Var}=1\)</td><td>66.43%</td><td>86.66%</td><td>91.47%</td></tr>
+</tbody>
+</table>
+<p><span class="ref" data-k="n:04-nn-from-scratch__DrazenBaric_Vj04:9"></span></p>
+<p><b>What the figure shows (cell 10).</b> One line plot with markers, epochs 1 to 15 on the x-axis and test accuracy (about 0.65 to 0.96) on the y-axis. The He and LeCun curves lie almost on top of each other, starting near 0.907 and ending near 0.95. The unit normal curve starts far lower (about 0.665), jumps to about 0.787 at epoch 2, then climbs slowly to about 0.915 and stays clearly below the other two for all 15 epochs. <span class="ref" data-k="n:04-nn-from-scratch__DrazenBaric_Vj04:10"></span></p>
+<p>The student wrote no prose conclusion. Reading the numbers: with unit variance and 784 inputs, the pre-activations \(z=\sum_i w_ix_i+b\) are large in magnitude, the sigmoid saturates (outputs near 0 or 1) where its derivative \(\sigma'(z)\) is almost zero, so gradients are tiny and learning starts slowly; scaling the variance by \(1/n_{in}\) or \(2/n_{in}\) keeps \(z\) in the sensitive range. He and LeCun differ by a factor of two in variance, which here barely matters. <span class="ref" data-k="n:04-nn-from-scratch__DrazenBaric_Vj04:9"></span> <span class="own">own explanation</span></p>
+<div class="callout"><b>What to learn.</b> Initialisation scale matters a lot: the same network, optimiser and data lose about 4 points of final test accuracy and a huge amount in epoch 1 (66% versus 91%) when weights are initialised with variance 1 instead of \(1/n_{in}\) or \(2/n_{in}\). The scale should depend on the fan-in \(n_{in}\). <span class="ref" data-k="n:04-nn-from-scratch__DrazenBaric_Vj04:9"></span></div>
+
+<h4>4.5 Student solution: Keras predictions "na ruke" (Zadatak 2)</h4>
+<p>Task 2: compute the predictions of the Keras-trained network "by hand" for the whole test set, i.e. fetch the learned weights and biases, write your own matrix-operation code with the activations, and compare the resulting accuracy with <code>evaluate</code>; the two should agree up to small numerical differences. <span class="ref" data-k="n:04-nn-from-scratch__nn_from_scratch:64"></span><span class="ref" data-k="n:04-nn-from-scratch__DrazenBaric_Vj04:2"></span></p>
+<p>The student trains the Keras model (He normal kernels, N(0,1) biases, SGD with \(\eta=1.0\), 15 epochs, batch 64), whose final epoch shows train accuracy 0.9837, loss 0.0596, validation accuracy 0.9647 and validation loss 0.1212; validation accuracy peaks at about 0.966 around epochs 9 to 11 and then drifts slightly down. <code>evaluate</code> reports <b>96.47%</b>. <span class="ref" data-k="n:04-nn-from-scratch__DrazenBaric_Vj04:12"></span><span class="ref" data-k="n:04-nn-from-scratch__DrazenBaric_Vj04:13"></span><span class="ref" data-k="n:04-nn-from-scratch__DrazenBaric_Vj04:14"></span></p>
+<p>The manual forward pass for all 10000 test images at once: <span class="ref" data-k="n:04-nn-from-scratch__DrazenBaric_Vj04:15"></span></p>
+<pre><code>W1, b1, W2, b2 = model.get_weights()
+A = X_test.reshape(len(X_test), -1)
+A = sigmoid(A @ W1 + b1)
+A = sigmoid(A @ W2 + b2)
+manual_acc = np.mean(A.argmax(axis=1) == y_test)<span class="ref" data-k="n:04-nn-from-scratch__DrazenBaric_Vj04:15"></span></code></pre>
+<p>Result: <b>96.47%</b> by hand, the same as <code>evaluate</code>, with an absolute difference of \(1.64\times10^{-8}\), which is float32 rounding. <span class="ref" data-k="n:04-nn-from-scratch__DrazenBaric_Vj04:15"></span></p>
+<div class="callout"><b>What to learn.</b> A trained Dense network is nothing but stored matrices and bias vectors: the prediction is \(\sigma(\sigma(XW_1+b_1)W_2+b_2)\). Note the transposed convention versus the from-scratch class: Keras stores kernels as (inputs, outputs) and works on row-vector batches (<code>A @ W + b</code>), while the NumPy class stores \(W\) as (outputs, inputs) and works on column vectors (<code>np.dot(w, a) + b</code>). <span class="ref" data-k="n:04-nn-from-scratch__DrazenBaric_Vj04:15"></span><span class="ref" data-k="n:04-nn-from-scratch__nn_from_scratch:29"></span></div>
+<div class="callout"><b>Pitfalls.</b> (1) In both student notebooks the first cell fails with a NumPy 1.x/2.x binary incompatibility raised from <code>cv2</code> while importing TensorFlow; this is an environment problem, and later cells ran regardless. (2) The reference NumPy run (95.11%) sets no seed (cells 52-54), and the student's He run (95.20%) uses seed 7 (Vj04 cell 9), so the two runs are not seed-matched; the student's <code>fit</code> reports test accuracy only, so small differences of a tenth of a point are noise. <span class="ref" data-k="n:04-nn-from-scratch__DrazenBaric_Vj04:1"></span><span class="ref" data-k="n:03-feedforward__DrazenBaric_Vj03:1"></span><span class="ref" data-k="n:04-nn-from-scratch__DrazenBaric_Vj04:9"></span><span class="ref" data-k="n:04-nn-from-scratch__nn_from_scratch:52"></span><span class="ref" data-k="n:04-nn-from-scratch__nn_from_scratch:54"></span></div>
+
+<h3>Putting the three exercises together</h3>
+<table>
+<thead><tr><th>Model</th><th>Data</th><th>Reported test accuracy</th></tr></thead>
+<tbody>
+<tr><td>Averaged perceptron (150 epochs)</td><td>Breast cancer, 50/50 split</td><td>0.93 (table: 0.917 ± 0.013)</td></tr>
+<tr><td>Simple perceptron (150 epochs)</td><td>Breast cancer, 50/50 split</td><td>0.89 (table: 0.885 ± 0.042)</td></tr>
+<tr><td>Keras 784-64-64-10, ReLU, template</td><td>MNIST</td><td>96.09%</td></tr>
+<tr><td>Keras 784-64-64-64-10, ReLU, student</td><td>MNIST</td><td>96.54%</td></tr>
+<tr><td>NumPy 784-30-10, sigmoid, template</td><td>MNIST</td><td>95.11%</td></tr>
+<tr><td>Keras 784-30-10, sigmoid, template</td><td>MNIST</td><td>96.59%</td></tr>
+<tr><td>Keras 784-30-10, sigmoid, student</td><td>MNIST</td><td>96.47%</td></tr>
+</tbody>
+</table>
+<p><span class="ref" data-k="n:02-perceptron__perceptron:24"></span><span class="ref" data-k="n:02-perceptron__perceptron:28"></span><span class="ref" data-k="n:03-feedforward__feedforward:43"></span><span class="ref" data-k="n:03-feedforward__DrazenBaric_Vj03:9"></span><span class="ref" data-k="n:04-nn-from-scratch__nn_from_scratch:54"></span><span class="ref" data-k="n:04-nn-from-scratch__nn_from_scratch:61"></span><span class="ref" data-k="n:04-nn-from-scratch__DrazenBaric_Vj04:14"></span></p>
+<p>Take-aways: a linear unit (perceptron) learns a hyperplane and is fragile on non-separable data; stacking nonlinear layers and training with softmax, cross-entropy and SGD gives a much stronger classifier; and everything Keras does can be reproduced by hand with a forward pass, backpropagation and a gradient step. Note the comparisons across datasets are not like for like: different datasets, splits and single runs. <span class="ref" data-k="n:03-feedforward__feedforward:6"></span><span class="ref" data-k="n:04-nn-from-scratch__nn_from_scratch:42"></span> <span class="own">own explanation</span></p>
+</section>
+
+<section id="ch6" class="chapter">
+<h2>Hands-on II: regression with K-fold and CNNs</h2>
+<p class="lede">The two exercises in this chapter move from classification of fixed-size vectors to two new situations. In Exercise 5 the network must predict a <i>kontinuirana vrijednost</i> (a continuous number, house prices) from only about 400 examples, so we need K-fold cross-validation to choose hyperparameters reliably. In Exercise 6 the inputs are images, and we see why convolutional networks beat fully connected ones at equal parameter count. Each exercise is split into the task template (the course notebook with its outputs) and the student's own solution with its own results.</p>
+
+<h3>Exercise 5, part A: Boston Housing regression (task template)</h3>
+
+<h4>What is built</h4>
+<p>Neural networks can predict continuous numeric values as well as discrete labels; this is called a <i>regresijski problem</i>. <span class="ref" data-k="n:05-regression__regression:2"></span> The dataset is Boston Housing: predict the median price of real estate in a Boston suburb in the 1970s from features such as crime rate, property tax rate and pupil-teacher ratio. <span class="ref" data-k="n:05-regression__regression:4"></span> The target is in thousands of dollars, and the training labels range from 5.0 to 50.0 with a median of 20.75. <span class="ref" data-k="n:05-regression__regression:11"></span><span class="ref" data-k="n:05-regression__regression:12"></span></p>
+<p>The data are tiny: 404 training and 102 test examples (506 in total) with 13 features each. <span class="ref" data-k="n:05-regression__regression:7"></span><span class="ref" data-k="n:05-regression__regression:8"></span> The box plot of <code>y_train</code> shows a median near 20.75, a box roughly between 17 and 25, and a tail of high-price outliers up to the cap at 50. <span class="ref" data-k="n:05-regression__regression:12"></span></p>
+
+<h4>Preprocessing: standardization</h4>
+<p>For numerical stability and faster learning, each feature is standardized: </p>
+\[ z = \frac{x-\mu}{\sigma}. \]
+<span class="ref" data-k="n:05-regression__regression:14"></span>
+<pre><code>scaler = StandardScaler()
+X_train = scaler.fit_transform(X_train)
+X_test  = scaler.transform(X_test)</code></pre>
+<span class="ref" data-k="n:05-regression__regression:15"></span>
+<div class="callout"><p><b>Pitfall:</b> the test set must be standardized with the \(\mu\) and \(\sigma\) computed on the <b>training set</b> (hence <code>fit_transform</code> on train but only <code>transform</code> on test). <span class="ref" data-k="n:05-regression__regression:17"></span></p></div>
+
+<h4>Architecture, loss and metric</h4>
+<p>The model is a small MLP: input of 13 features, two Dense(64, ReLU) hidden layers, and one Dense(1) output <b>without activation</b> (a linear output, <span class="own">because the price may be any number</span>). It is compiled with <code>mse</code> loss, <code>rmsprop</code> optimizer and <code>mae</code> as a monitored metric. <span class="ref" data-k="n:05-regression__regression:22"></span></p>
+<pre><code>def konstruiraj_model():
+    model = tf.keras.models.Sequential([
+        tf.keras.Input(shape=(X_train.shape[1],)),
+        tf.keras.layers.Dense(64, activation='relu'),
+        tf.keras.layers.Dense(64, activation='relu'),
+        tf.keras.layers.Dense(1)       # no activation
+    ])
+    model.compile(loss='mse', optimizer='rmsprop', metrics=['mae'])
+    return model</code></pre>
+<span class="ref" data-k="n:05-regression__regression:22"></span>
+<p>The summary gives 896 + 4,160 + 65 = 5,121 trainable parameters (for example \(13\cdot 64+64 = 896\) in the first layer). <span class="ref" data-k="n:05-regression__regression:25"></span></p>
+<p>For regression the network usually minimizes the <i>srednja kvadratna pogreška</i> (MSE), and we also track the <i>srednja apsolutna pogreška</i> (MAE):</p>
+\[ MSE = \frac{1}{n}\sum_{i=1}^n (y_i-\hat y_i)^2, \qquad MAE=\frac{1}{n}\sum_{i=1}^n |y_i-\hat y_i|. \]
+<span class="ref" data-k="n:05-regression__regression:23"></span>
+<p>MAE is directly interpretable in the units of the target: the notebook's example says MAE = 3.2045 means predictions differ from the true values by 3204.5 dollars on average. <span class="ref" data-k="n:05-regression__regression:33"></span> <span class="own">own explanation</span> MSE is what is optimized because it is smooth and punishes large errors strongly; MAE is easier for a human to read.</p>
+
+<h4>Results of the template run (fixed hyperparameters)</h4>
+<p>Training: 50 epochs, batch size 16, on all 404 examples (26 steps per epoch). The loss falls from 475.10 (MAE 19.97) in epoch 1 to 6.81 (MAE 1.835) in epoch 50. <span class="ref" data-k="n:05-regression__regression:28"></span></p>
+<table>
+<tr><th>Quantity</th><th>Value</th></tr>
+<tr><td>Training loss / MAE after epoch 1</td><td>475.1039 / 19.9702</td></tr>
+<tr><td>Training loss / MAE after epoch 10</td><td>15.3415 / 2.7109</td></tr>
+<tr><td>Training loss / MAE after epoch 50</td><td>6.8097 / 1.8352</td></tr>
+<tr><td>Test MSE</td><td>19.7004</td></tr>
+<tr><td>Test MAE</td><td>2.7506 (about 2,750 dollars)</td></tr>
+</table>
+<span class="ref" data-k="n:05-regression__regression:28"></span><span class="ref" data-k="n:05-regression__regression:32"></span>
+<p>On the first five test houses the predictions are 8.52, 19.23, 22.91, 33.25, 26.27 against true values 7.2, 18.8, 19.0, 27.0, 22.2, so all five are over-predicted, by 0.4 to 6.3 (for example 33.25 predicted vs 27.0 true). <span class="ref" data-k="n:05-regression__regression:30"></span><span class="ref" data-k="n:05-regression__regression:31"></span></p>
+<p>Note the gap between training MAE (1.84) and test MAE (2.75): the model fits the data it saw better than new data, which is normal and is why the test number is the one to trust. <span class="own">own explanation</span></p>
+
+<h4>What the scatter plot shows</h4>
+<p>The plot of true value (x) against predicted value (y) for the 102 test points, with the line \(y=x\) as reference, shows most points close to the diagonal and dense in the 15 to 30 range. Clear misses exist: one outlier at true value about 22 predicted as about 52, and houses at the 50 cap that are under-predicted. <span class="ref" data-k="n:05-regression__regression:34"></span> Points on the diagonal are perfect predictions; points above it are over-predictions and points below are under-predictions. <span class="own">own explanation</span></p>
+
+<h3>Exercise 5, part B: hyperparameters and K-fold cross-validation</h3>
+<h4>Why K-fold</h4>
+<p>Hyperparameters such as mini-batch size, neurons per layer, number of layers and number of epochs strongly affect generalization. <span class="ref" data-k="n:05-regression__regression:35"></span><span class="ref" data-k="n:05-regression__regression:36"></span> They are tuned on a <i>skup za validaciju</i>, usually a small part of the training set. <span class="ref" data-k="n:05-regression__regression:36"></span> With 404 examples, a 20% validation split is only 81 samples, so the error estimate would be poor and would change a lot depending on which points land in validation. <span class="ref" data-k="n:05-regression__regression:37"></span><span class="ref" data-k="n:05-regression__regression:38"></span> The remedy is <i>K-struka unakrsna validacija</i> (K-fold cross-validation).</p>
+<div class="callout"><p><b>K-fold recipe:</b> split the training data into K folds; build K identical models; train each on K-1 folds and evaluate on the remaining one; report the <b>mean</b> of the K validation results. <span class="ref" data-k="n:05-regression__regression:39"></span></p></div>
+<pre><code>kf = KFold(n_splits=5)
+for train, val in kf.split(X_train):
+    tf.keras.backend.clear_session()
+    model = konstruiraj_model()
+    model.fit(X_train[train], y_train[train], epochs=50, batch_size=16,
+              validation_data=(X_train[val], y_train[val]))
+    _, val_mae = model.evaluate(X_train[val], y_train[val], verbose=0)
+    mae_per_split.append(val_mae)</code></pre>
+<span class="ref" data-k="n:05-regression__regression:42"></span><span class="ref" data-k="n:05-regression__regression:44"></span>
+<p>With K=5 and no shuffling the folds are contiguous blocks: each validation fold has 81 samples (80 in the last) and the training part has 323 (324 in the last). <span class="ref" data-k="n:05-regression__regression:43"></span></p>
+
+<h4>Template results</h4>
+<table>
+<tr><th>Split</th><th>Validation MAE after 50 epochs</th></tr>
+<tr><td>1</td><td>1.9783</td></tr>
+<tr><td>2</td><td>2.9408</td></tr>
+<tr><td>3</td><td>2.3881</td></tr>
+<tr><td>4</td><td>2.7245</td></tr>
+<tr><td>5</td><td>2.7063</td></tr>
+<tr><td><b>Mean</b></td><td><b>2.5476</b></td></tr>
+</table>
+<span class="ref" data-k="n:05-regression__regression:45"></span>
+<p>The best and worst folds differ by about 1.0 MAE (1.98 versus 2.94). This is exactly the instability that a single small validation set would hide and that the mean over K folds smooths out. <span class="ref" data-k="n:05-regression__regression:45"></span><span class="ref" data-k="n:05-regression__regression:38"></span></p>
+
+<h4>The assignment (four tasks)</h4>
+<ol>
+<li>Modify <code>konstruiraj_model</code> so that the numbers of neurons in the hidden layers are parameters. <span class="ref" data-k="n:05-regression__regression:47"></span></li>
+<li>With K-fold choose the best combination of hidden-layer sizes (compare at least two architectures, e.g. 64-64 versus 64-32) and <code>batch_size</code> in {8, 16, 32, 64}. <span class="ref" data-k="n:05-regression__regression:48"></span></li>
+<li>Retrain from scratch (50 epochs) on the whole training set with the best combination. <span class="ref" data-k="n:05-regression__regression:49"></span></li>
+<li>Evaluate on the test set and compare with the fixed-hyperparameter run. <span class="ref" data-k="n:05-regression__regression:50"></span></li>
+</ol>
+
+<h3>Exercise 5, part C: the student's solution</h3>
+<p>All four tasks are implemented in <code>DrazenBaric_Vj05</code>. The data are loaded and standardized with a <code>StandardScaler</code> fitted on the training data. <span class="ref" data-k="n:05-regression__DrazenBaric_Vj05:3"></span></p>
+<p><b>Task 1.</b> The builder gets two parameters with the default 64:</p>
+<pre><code>def konstruiraj_model(n1=64, n2=64):
+    model = tf.keras.models.Sequential([
+        tf.keras.Input(shape=(X_train.shape[1],)),
+        tf.keras.layers.Dense(n1, activation='relu'),
+        tf.keras.layers.Dense(n2, activation='relu'),
+        tf.keras.layers.Dense(1)])
+    model.compile(loss='mse', optimizer='rmsprop', metrics=['mae'])
+    return model</code></pre>
+<span class="ref" data-k="n:05-regression__DrazenBaric_Vj05:5"></span>
+<p><b>Task 2.</b> A grid search over two architectures and four batch sizes, each scored by the mean validation MAE over 5 folds (50 epochs, seed 7 fixed before every configuration):</p>
+<pre><code>for arh in [(64, 64), (64, 32)]:
+    for bs in [8, 16, 32, 64]:
+        tf.keras.utils.set_random_seed(7)
+        maes = []
+        for train, val in kf.split(X_train):
+            tf.keras.backend.clear_session()
+            model = konstruiraj_model(*arh)
+            model.fit(X_train[train], y_train[train], epochs=50, batch_size=bs, verbose=0)
+            maes.append(model.evaluate(X_train[val], y_train[val], verbose=0)[1])
+        rezultati[(arh, bs)] = np.mean(maes)
+najbolja_arh, najbolji_bs = min(rezultati, key=rezultati.get)</code></pre>
+<span class="ref" data-k="n:05-regression__DrazenBaric_Vj05:7"></span>
+<table>
+<tr><th>Architecture</th><th>batch_size</th><th>CV mean MAE</th></tr>
+<tr><td>(64, 64)</td><td>8</td><td>2.6783</td></tr>
+<tr><td>(64, 64)</td><td>16</td><td>2.7102</td></tr>
+<tr><td>(64, 64)</td><td>32</td><td>2.7435</td></tr>
+<tr><td>(64, 64)</td><td>64</td><td>2.8571</td></tr>
+<tr><td>(64, 32)</td><td>8</td><td><b>2.5932 (best)</b></td></tr>
+<tr><td>(64, 32)</td><td>16</td><td>2.6139</td></tr>
+<tr><td>(64, 32)</td><td>32</td><td>2.6861</td></tr>
+<tr><td>(64, 32)</td><td>64</td><td>2.9903</td></tr>
+</table>
+<span class="ref" data-k="n:05-regression__DrazenBaric_Vj05:7"></span>
+<p>Reading the table: in both architectures the CV error rises as the batch size grows, so the smaller batches <span class="own">(more weight updates per epoch within a fixed 50 epochs)</span> did better here. The (64, 32) architecture beat (64, 64) at batch sizes 8, 16 and 32 but lost at 64 (2.9903 versus 2.8571). The selected combination is architecture (64, 32) with batch size 8. <span class="ref" data-k="n:05-regression__DrazenBaric_Vj05:7"></span></p>
+<p><b>Task 3.</b> The selected model is retrained from scratch on the whole training set for 50 epochs. <span class="ref" data-k="n:05-regression__DrazenBaric_Vj05:9"></span></p>
+<p><b>Task 4.</b> Test-set comparison against the fixed baseline (64, 64, batch 16), both trained with seed 7:</p>
+<table>
+<tr><th>Model</th><th>Test MSE</th><th>Test MAE</th></tr>
+<tr><td>Selected: (64, 32), batch 8</td><td>20.8466</td><td>2.7818</td></tr>
+<tr><td>Baseline: (64, 64), batch 16</td><td>23.3355</td><td>3.0337</td></tr>
+</table>
+<span class="ref" data-k="n:05-regression__DrazenBaric_Vj05:11"></span>
+<p>The CV-selected configuration is better on both metrics, by about 0.25 in MAE and about 2.5 in MSE. <span class="ref" data-k="n:05-regression__DrazenBaric_Vj05:11"></span></p>
+
+<h4>What to learn, and caveats</h4>
+<ul>
+<li>Selection used only cross-validation on the training set; the test set was touched once at the end. This is the correct protocol. <span class="ref" data-k="n:05-regression__DrazenBaric_Vj05:7"></span><span class="ref" data-k="n:05-regression__DrazenBaric_Vj05:11"></span></li>
+<li>Do not compare the two sets of numbers across notebooks as if they were one experiment. The template baseline gave test MAE 2.7506 (no seed shown), while the student's re-run of the same baseline gave 3.0337 with seed 7. The two runs differ by 0.28 MAE with identical architecture and epochs; the template run was unseeded and the student run used seed 7, so initialization randomness is a likely cause, but no repeated seeds were run. <span class="ref" data-k="n:05-regression__regression:32"></span><span class="ref" data-k="n:05-regression__DrazenBaric_Vj05:11"></span> This shows that a gap of 0.25 MAE from a single seed is weak evidence. <span class="own">own explanation</span></li>
+<li>The scaler was fitted on the whole training set before the K-fold split, so validation folds share statistics with training folds (mild leakage). Fitting the scaler inside each fold avoids it. <span class="ref" data-k="n:05-regression__DrazenBaric_Vj05:3"></span><span class="ref" data-k="n:05-regression__DrazenBaric_Vj05:7"></span> <span class="own">own explanation</span></li>
+<li>In the template K-fold the last-epoch <code>val_mae</code> printed during training (for example 1.7762 in split 1) differs from the value from <code>model.evaluate</code> afterwards (1.9783); the notebook does not explain this. <span class="ref" data-k="n:05-regression__regression:44"></span><span class="ref" data-k="n:05-regression__regression:45"></span></li>
+</ul>
+
+<h3>Exercise 6, part A: a CNN on MNIST (task template)</h3>
+<h4>The building blocks</h4>
+<p>Convolutional networks suit data in the form of multidimensional arrays (images) and have been very successful in computer vision. <span class="ref" data-k="n:06-cnn__cnn:4"></span> A CNN has three kinds of layers.</p>
+<ul>
+<li><b>Convolutional layers.</b> The basic operation is <i>konvolucija</i>: a small filter slides over the input and produces a <i>mapa značajki</i> (feature map, also called activation map). The notebook illustrates it with a 5x5 input and a 3x3 filter. <span class="ref" data-k="n:06-cnn__cnn:7"></span> Different filters detect different features; the filter weights are learned in training; each neuron sees only a part of the input; and neurons share weights, which reduces the number of learned parameters. <span class="ref" data-k="n:06-cnn__cnn:8"></span> In Keras a Conv2D layer takes the number of filters, the filter size and the stride. <span class="ref" data-k="n:06-cnn__cnn:9"></span></li>
+<li><b>Pooling layers.</b> They reduce the height and width of the input and implement invariance to small translations of the input; Keras offers max-pooling and average-pooling. <span class="ref" data-k="n:06-cnn__cnn:10"></span><span class="ref" data-k="n:06-cnn__cnn:11"></span></li>
+<li><b>Fully connected layers</b>, most often at the end of the network. <span class="ref" data-k="n:06-cnn__cnn:12"></span></li>
+</ul>
+
+<h4>Data preparation</h4>
+<p>MNIST training images are stored as a <code>uint8</code> array of shape (60000, 28, 28) with values in [0, 255]. They are converted to <code>float32</code> of shape (60000, 28, 28, 1) with values in [0, 1]; the test set is treated the same way (10000 images). The extra last axis is the channel dimension <span class="own">required by convolutions</span>. <span class="ref" data-k="n:06-cnn__cnn:13"></span><span class="ref" data-k="n:06-cnn__cnn:14"></span><span class="ref" data-k="n:06-cnn__cnn:16"></span></p>
+<pre><code>X_train = X_train.reshape((60000, 28, 28, 1))
+X_train = X_train.astype('float32') / 255.</code></pre>
+<span class="ref" data-k="n:06-cnn__cnn:14"></span>
+
+<h4>The first CNN</h4>
+<pre><code>model.add(tf.keras.Input(shape=(28, 28, 1)))
+model.add(Conv2D(32, kernel_size=(5, 5), activation='relu'))
+model.add(MaxPool2D(pool_size=(2, 2)))
+model.add(Conv2D(64, kernel_size=(5, 5), activation='relu'))
+model.add(MaxPool2D(pool_size=(2, 2)))
+model.add(Flatten())
+model.add(Dense(16, activation='relu'))
+model.add(Dense(10, activation='softmax'))
+model.compile(loss='sparse_categorical_crossentropy', optimizer='adam',
+              metrics=['accuracy'])</code></pre>
+<span class="ref" data-k="n:06-cnn__cnn:20"></span>
+<p>Convolutions use stride 1 by default and the pooling stride defaults to the pool size; <code>sparse_categorical_crossentropy</code> takes integer labels and does not need one-hot encoding; the softmax output has 10 classes. <span class="ref" data-k="n:06-cnn__cnn:20"></span></p>
+
+<h4>Shapes and parameter counting</h4>
+<p>Without padding, a 5x5 filter shrinks the side by 4, and a 2x2 pooling halves it:</p>
+<table>
+<tr><th>Layer</th><th>Output shape</th><th>Parameters</th></tr>
+<tr><td>Conv2D(32, 5x5)</td><td>(24, 24, 32)</td><td>832</td></tr>
+<tr><td>MaxPooling 2x2</td><td>(12, 12, 32)</td><td>0</td></tr>
+<tr><td>Conv2D(64, 5x5)</td><td>(8, 8, 64)</td><td>51,264</td></tr>
+<tr><td>MaxPooling 2x2</td><td>(4, 4, 64)</td><td>0</td></tr>
+<tr><td>Flatten</td><td>(1024)</td><td>0</td></tr>
+<tr><td>Dense(16)</td><td>(16)</td><td>16,400</td></tr>
+<tr><td>Dense(10)</td><td>(10)</td><td>170</td></tr>
+<tr><td><b>Total</b></td><td></td><td><b>68,666</b></td></tr>
+</table>
+<span class="ref" data-k="n:06-cnn__cnn:21"></span>
+<p>The first-layer count is \(5\cdot5\cdot32+32 = 832\): each of the 32 filters has 25 weights (one input channel) plus one bias, regardless of the image size. <span class="ref" data-k="n:06-cnn__cnn:22"></span> For the second layer the filter has depth 32, so \(5\cdot5\cdot32\cdot64+64 = 51{,}264\). In general a conv layer has \(k_h k_w C_{in} C_{out} + C_{out}\) parameters. <span class="own">own explanation</span> This weight sharing is the reason a conv layer is so economical compared with a dense layer on the same image.</p>
+
+<h4>Training results (template run)</h4>
+<p>15 epochs, batch size 64, <code>validation_split=0.2</code> (48,000 training and 12,000 validation images, 750 steps per epoch). <span class="ref" data-k="n:06-cnn__cnn:23"></span></p>
+<table>
+<tr><th>Epoch</th><th>train acc</th><th>train loss</th><th>val acc</th><th>val loss</th></tr>
+<tr><td>1</td><td>0.7672</td><td>0.7011</td><td>0.9738</td><td>0.0893</td></tr>
+<tr><td>3</td><td>0.9827</td><td>0.0572</td><td>0.9842</td><td>0.0549</td></tr>
+<tr><td>10</td><td>0.9959</td><td>0.0124</td><td>0.9895</td><td>0.0373</td></tr>
+<tr><td>15</td><td>0.9986</td><td>0.0043</td><td>0.9910</td><td>0.0424</td></tr>
+</table>
+<span class="ref" data-k="n:06-cnn__cnn:23"></span>
+<p>Test accuracy is <b>99.13%</b>, meaning 87 of 10,000 test images are misclassified. <span class="ref" data-k="n:06-cnn__cnn:24"></span><span class="ref" data-k="n:06-cnn__cnn:25"></span> Validation loss is lowest at epoch 10 (0.0373) and ends slightly higher (0.0424) while training loss keeps falling, a first hint of overfitting. <span class="ref" data-k="n:06-cnn__cnn:23"></span></p>
+<p>For the first test image the softmax vector puts probability 1.0000000 on class 7 and every other class below \(10^{-10}\). <span class="ref" data-k="n:06-cnn__cnn:27"></span></p>
+
+<h4>The misclassified-sample figure</h4>
+<p>The notebook collects every wrong prediction as a tuple (index, predicted, true, softmax vector) and plots 25 random ones. Each pair shows the digit with the title "predviđeno: P (točno: T)" and a bar chart of the 10 class probabilities titled with the "sigurnost" (confidence) in the predicted class. <span class="ref" data-k="n:06-cnn__cnn:30"></span><span class="ref" data-k="n:06-cnn__cnn:31"></span> In the shown sample the confidences range from about 48% up to 100%; for example 3 predicted for a true 8 at 99.03%, and 4 for a true 6 at 100.00%. Most errors are therefore made <b>confidently</b>, so a high softmax probability is not a guarantee of correctness. <span class="ref" data-k="n:06-cnn__cnn:31"></span> The sample is random (no seed) and changes between runs. <span class="ref" data-k="n:06-cnn__cnn:31"></span></p>
+
+<h4>CNN versus fully connected network</h4>
+<p>To make the comparison fair, a fully connected network with nearly the same number of parameters is trained: Flatten, then Dense 64, 128, 64, 32, and Dense(10, softmax). <span class="ref" data-k="n:06-cnn__cnn:32"></span><span class="ref" data-k="n:06-cnn__cnn:33"></span> Its summary has 69,226 parameters (50,240 + 8,320 + 8,256 + 2,080 + 330), against 68,666 for the CNN. <span class="ref" data-k="n:06-cnn__cnn:34"></span> It is trained with the same settings (15 epochs, batch 64, 20% validation). <span class="ref" data-k="n:06-cnn__cnn:35"></span></p>
+<table>
+<tr><th>Quantity (epoch 15)</th><th>CNN</th><th>FC</th></tr>
+<tr><td>Parameters</td><td>68,666</td><td>69,226</td></tr>
+<tr><td>Train accuracy</td><td>0.9986</td><td>0.9929</td></tr>
+<tr><td>Train loss</td><td>0.0043</td><td>0.0227</td></tr>
+<tr><td>Validation accuracy</td><td>0.9910</td><td>0.9700</td></tr>
+<tr><td>Validation loss</td><td>0.0424</td><td>0.1329</td></tr>
+<tr><td><b>Test accuracy</b></td><td><b>99.13%</b></td><td><b>97.11%</b></td></tr>
+</table>
+<span class="ref" data-k="n:06-cnn__cnn:21"></span><span class="ref" data-k="n:06-cnn__cnn:23"></span><span class="ref" data-k="n:06-cnn__cnn:34"></span><span class="ref" data-k="n:06-cnn__cnn:35"></span><span class="ref" data-k="n:06-cnn__cnn:24"></span><span class="ref" data-k="n:06-cnn__cnn:36"></span>
+<p>The helper <code>plot_history</code> draws loss and accuracy against epoch, solid lines for the CNN and dashed for the FC network, train in blue and validation in orange. <span class="ref" data-k="n:06-cnn__cnn:37"></span><span class="ref" data-k="n:06-cnn__cnn:38"></span> In the figure the CNN validation curves stay better than the FC ones throughout: CNN validation loss settles near 0.04 while FC validation loss drops to about 0.12 by epoch 2 and then plateaus around 0.11 to 0.13, and FC validation accuracy stays flat near 0.97 while the CNN reaches about 0.99. The FC training loss keeps falling while its validation loss does not, which is the picture of overfitting. <span class="ref" data-k="n:06-cnn__cnn:38"></span> The plotted epoch-1 training values differ from the epoch-1 values in the logs (the plot starts lower in loss, for example about 0.33 for the CNN versus 0.7011 in the log); from epoch 2 onward they agree. <span class="ref" data-k="n:06-cnn__cnn:38"></span><span class="ref" data-k="n:06-cnn__cnn:23"></span></p>
+<div class="callout"><p><b>Key idea:</b> at an equal parameter budget (about 69k), local receptive fields plus weight sharing make the CNN generalize clearly better than a dense network (99.13% versus 97.11% test accuracy), <span class="own">because it exploits the spatial structure of images instead of ignoring it</span>. <span class="ref" data-k="n:06-cnn__cnn:8"></span><span class="ref" data-k="n:06-cnn__cnn:24"></span><span class="ref" data-k="n:06-cnn__cnn:36"></span></p></div>
+
+<h3>Exercise 6, part B: the student's solution on CIFAR-10 (LeNet)</h3>
+<p>The independent task has three parts: explore CIFAR-10 (load it and show 20 random training images with labels), implement a <b>LeNet</b> CNN for it, and evaluate it on the test set while showing 20 random misclassified examples. <span class="ref" data-k="n:06-cnn__DrazenBaric_Vj06:2"></span><span class="ref" data-k="n:06-cnn__DrazenBaric_Vj06:4"></span><span class="ref" data-k="n:06-cnn__DrazenBaric_Vj06:6"></span><span class="ref" data-k="n:06-cnn__DrazenBaric_Vj06:8"></span></p>
+
+<h4>Task 1: exploring the data</h4>
+<p>CIFAR-10 has 10 classes of 32x32 RGB images. The student loads it, flattens the label arrays with <code>ravel()</code>, scales pixels to [0, 1], and defines Croatian class names (avion, auto, ptica, mačka, jelen, pas, žaba, konj, brod, kamion). A seeded random sample of 20 images is shown in a 4x5 grid with the class as title. <span class="ref" data-k="n:06-cnn__DrazenBaric_Vj06:3"></span></p>
+<pre><code>(X_train, y_train), (X_test, y_test) = tf.keras.datasets.cifar10.load_data()
+y_train, y_test = y_train.ravel(), y_test.ravel()
+X_train = X_train.astype('float32') / 255.</code></pre>
+<span class="ref" data-k="n:06-cnn__DrazenBaric_Vj06:3"></span>
+<p>The figure shows tiny, low-resolution colour images; the sample covers 9 of 10 classes (no frog) with several birds, cars and dogs. <span class="ref" data-k="n:06-cnn__DrazenBaric_Vj06:3"></span> The labels must be flattened because Keras returns them with shape (N, 1) while the sparse loss expects (N,). <span class="own">own explanation</span></p>
+
+<h4>Task 2: LeNet-5</h4>
+<pre><code>model = tf.keras.models.Sequential([
+    tf.keras.Input(shape=(32, 32, 3)),
+    Conv2D(6, kernel_size=(5, 5), activation='relu'),
+    AveragePooling2D(pool_size=(2, 2)),
+    Conv2D(16, kernel_size=(5, 5), activation='relu'),
+    AveragePooling2D(pool_size=(2, 2)),
+    Flatten(),
+    Dense(120, activation='relu'),
+    Dense(84, activation='relu'),
+    Dense(10, activation='softmax')])
+model.compile(loss='sparse_categorical_crossentropy', optimizer='adam', metrics=['accuracy'])</code></pre>
+<span class="ref" data-k="n:06-cnn__DrazenBaric_Vj06:5"></span>
+<table>
+<tr><th>Layer</th><th>Output shape</th><th>Parameters</th></tr>
+<tr><td>Conv2D(6, 5x5)</td><td>(28, 28, 6)</td><td>456</td></tr>
+<tr><td>AveragePooling 2x2</td><td>(14, 14, 6)</td><td>0</td></tr>
+<tr><td>Conv2D(16, 5x5)</td><td>(10, 10, 16)</td><td>2,416</td></tr>
+<tr><td>AveragePooling 2x2</td><td>(5, 5, 16)</td><td>0</td></tr>
+<tr><td>Flatten</td><td>(400)</td><td>0</td></tr>
+<tr><td>Dense(120)</td><td>(120)</td><td>48,120</td></tr>
+<tr><td>Dense(84)</td><td>(84)</td><td>10,164</td></tr>
+<tr><td>Dense(10)</td><td>(10)</td><td>850</td></tr>
+<tr><td><b>Total</b></td><td></td><td><b>62,006</b></td></tr>
+</table>
+<span class="ref" data-k="n:06-cnn__DrazenBaric_Vj06:5"></span>
+<p>Check of the counts: conv1 \(5\cdot5\cdot3\cdot6+6=456\) (note the 3 input channels, unlike MNIST), conv2 \(5\cdot5\cdot6\cdot16+16=2{,}416\), dense1 \(400\cdot120+120=48{,}120\). The spatial size goes 32, 28, 14, 10, 5 because convolutions use no padding. <span class="ref" data-k="n:06-cnn__DrazenBaric_Vj06:5"></span> The original LeNet used grayscale input and tanh/sigmoid activations; this version uses RGB input and ReLU. <span class="own">own explanation</span></p>
+<p>Training: 15 epochs, batch size 64, 20% validation split (625 steps per epoch, seed 7). <span class="ref" data-k="n:06-cnn__DrazenBaric_Vj06:5"></span></p>
+<table>
+<tr><th>Epoch</th><th>train acc</th><th>train loss</th><th>val acc</th><th>val loss</th></tr>
+<tr><td>1</td><td>0.3443</td><td>1.7993</td><td>0.4150</td><td>1.6270</td></tr>
+<tr><td>5</td><td>0.5614</td><td>1.2408</td><td>0.5490</td><td>1.2802</td></tr>
+<tr><td>10</td><td>0.6365</td><td>1.0280</td><td>0.5701</td><td>1.2126</td></tr>
+<tr><td>15</td><td>0.6836</td><td>0.9019</td><td>0.5769</td><td>1.2520</td></tr>
+</table>
+<span class="ref" data-k="n:06-cnn__DrazenBaric_Vj06:5"></span>
+<p>Reading the log: training accuracy keeps climbing to 68.4% but validation accuracy flattens near 57%. The validation loss bottoms out at epoch 10 (1.2126) and then rises to 1.2520 while training loss still falls, so the network overfits after about epoch 10. Early stopping, regularization or data augmentation would be natural remedies, but the notebook does not apply them. <span class="ref" data-k="n:06-cnn__DrazenBaric_Vj06:5"></span></p>
+
+<h4>Task 3: test evaluation and errors</h4>
+<p>Test accuracy is <b>57.04%</b>, with 4,296 of 10,000 test images misclassified. <span class="ref" data-k="n:06-cnn__DrazenBaric_Vj06:7"></span><span class="ref" data-k="n:06-cnn__DrazenBaric_Vj06:9"></span></p>
+<pre><code>y_hat = model.predict(X_test, verbose=0).argmax(axis=1)
+pogresni = np.where(y_hat != y_test)[0]</code></pre>
+<span class="ref" data-k="n:06-cnn__DrazenBaric_Vj06:9"></span>
+<p>The figure shows 20 random errors with titles "predviđeno: X" and "(točno: Y)" on two lines (predicted / true). Examples are avion predicted for a kamion, mačka for a kamion, ptica for a pas, brod for an auto, ptica for a jelen. Many errors involve visually similar classes (cat/dog, deer/horse, truck/car, bird/airplane) or small, low-contrast objects at 32x32 resolution. <span class="ref" data-k="n:06-cnn__DrazenBaric_Vj06:9"></span> The student added no written analysis. <span class="ref" data-k="n:06-cnn__DrazenBaric_Vj06:9"></span></p>
+
+<h4>What to learn</h4>
+<ul>
+<li>A convolution-pooling-dense network reaches 99.13% on MNIST but only 57.04% on CIFAR-10 with a LeNet-5 of about 62k parameters (average pooling, wider dense layers, RGB input): natural colour images with cluttered backgrounds are much harder than centered digits. <span class="ref" data-k="n:06-cnn__cnn:24"></span><span class="ref" data-k="n:06-cnn__DrazenBaric_Vj06:7"></span> <span class="own">own explanation</span> This motivates deeper networks, regularization and augmentation.</li>
+<li>Watch the validation curves, not the training curves: the validation loss minimum at epoch 10 marks where more training starts to hurt. <span class="ref" data-k="n:06-cnn__DrazenBaric_Vj06:5"></span></li>
+<li>The student's notebook shows a NumPy 1.x versus 2.x compatibility error in the output of its import cell; later cells ran fine, but pinning <code>numpy&lt;2</code> would clean it up. <span class="ref" data-k="n:06-cnn__DrazenBaric_Vj06:1"></span></li>
+</ul>
+</section>
+
+<section class="chapter src-index" id="sources"><h2>Source index</h2>
+<p class="lede">All paths are relative to the repository root. Transcriptions were extracted by Haiku and checked by two independent Haiku judges (completeness, correctness).</p>
+<table><tr><th>Source</th><th>Repo path</th><th>Transcription</th><th>Cited</th></tr><tr><td>Lecture p01 (40 slides)</td><td>theory/sources/pdf/p01.pdf · theory/sources/slides/p01/s-NN.png</td><td>theory/lectures/p01.md</td><td>80</td></tr><tr><td>Lecture p02 (42 slides)</td><td>theory/sources/pdf/p02.pdf · theory/sources/slides/p02/s-NN.png</td><td>theory/lectures/p02.md</td><td>63</td></tr><tr><td>Lecture p03 (36 slides)</td><td>theory/sources/pdf/p03.pdf · theory/sources/slides/p03/s-NN.png</td><td>theory/lectures/p03.md</td><td>69</td></tr><tr><td>Lecture p04 (46 slides)</td><td>theory/sources/pdf/p04.pdf · theory/sources/slides/p04/s-NN.png</td><td>theory/lectures/p04.md</td><td>59</td></tr><tr><td>02-perceptron · perceptron (task template)</td><td>exercises/02-perceptron/perceptron.ipynb · figures: theory/sources/notebook-figures/02-perceptron__perceptron/</td><td>theory/notebooks/02-perceptron__perceptron.md</td><td>56</td></tr><tr><td>03-feedforward · DrazenBaric_Vj03 (student solution)</td><td>exercises/03-feedforward/DrazenBaric_Vj03.ipynb · figures: theory/sources/notebook-figures/03-feedforward__DrazenBaric_Vj03/</td><td>theory/notebooks/03-feedforward__DrazenBaric_Vj03.md</td><td>16</td></tr><tr><td>03-feedforward · feedforward (task template)</td><td>exercises/03-feedforward/feedforward.ipynb · figures: theory/sources/notebook-figures/03-feedforward__feedforward/</td><td>theory/notebooks/03-feedforward__feedforward.md</td><td>40</td></tr><tr><td>04-nn-from-scratch · DrazenBaric_Vj04 (student solution)</td><td>exercises/04-nn-from-scratch/DrazenBaric_Vj04.ipynb · figures: theory/sources/notebook-figures/04-nn-from-scratch__DrazenBaric_Vj04/</td><td>theory/notebooks/04-nn-from-scratch__DrazenBaric_Vj04.md</td><td>21</td></tr><tr><td>04-nn-from-scratch · nn_from_scratch (task template)</td><td>exercises/04-nn-from-scratch/nn_from_scratch.ipynb</td><td>theory/notebooks/04-nn-from-scratch__nn_from_scratch.md</td><td>61</td></tr><tr><td>05-regression · DrazenBaric_Vj05 (student solution)</td><td>exercises/05-regression/DrazenBaric_Vj05.ipynb</td><td>theory/notebooks/05-regression__DrazenBaric_Vj05.md</td><td>13</td></tr><tr><td>05-regression · regression (task template)</td><td>exercises/05-regression/regression.ipynb · figures: theory/sources/notebook-figures/05-regression__regression/</td><td>theory/notebooks/05-regression__regression.md</td><td>40</td></tr><tr><td>06-cnn · DrazenBaric_Vj06 (student solution)</td><td>exercises/06-cnn/DrazenBaric_Vj06.ipynb · figures: theory/sources/notebook-figures/06-cnn__DrazenBaric_Vj06/</td><td>theory/notebooks/06-cnn__DrazenBaric_Vj06.md</td><td>21</td></tr><tr><td>06-cnn · cnn (task template)</td><td>exercises/06-cnn/cnn.ipynb · figures: theory/sources/notebook-figures/06-cnn__cnn/</td><td>theory/notebooks/06-cnn__cnn.md</td><td>44</td></tr></table>
+</section>
+</main></div>
+<div id="card" hidden role="dialog" aria-label="Source"></div>
+<button class="theme" id="theme" type="button">Theme</button>
+<script>
+var DECK={"p01": {"titles": {"1": "ARHITEKTURE NEURONSKIH MREŽA", "2": "Strojno učenje — ponavljanje", "3": "Zašto strojno učenje?", "4": "Duboko učenje", "5": "Duboko učenje u praksi", "6": "Primjer generiranja sintetičkih lica", "7": "Matematički koncepti", "8": "Tri česta pristupa učenju", "9": "Nadzirano učenje", "10": "Nenadzirano učenje", "11": "Parametrijski i neparametrijski modeli", "12": "Parametrijski model — potenciometri", "13": "Jedan ciklus nadziranog učenja", "14": "Nadzirano vs. nenadzirano parametrijsko", "15": "Neparametrijsko učenje — k-NN", "16": "Vratimo se na početak", "17": "Tipovi podataka", "18": "Kako podaci postaju numerički?", "19": "Linearni model kao polazni primjer", "20": "Što znači uvježbati model?", "21": "Regresija", "22": "Linearna regresija — matematički prikaz", "23": "Primjer: trošak goriva", "24": "Klasifikacija", "25": "Binarna klasifikacija", "26": "Podnaučenost i prenaučenost", "27": "Ključno pitanje: generalizacija", "28": "Grupiranje (clustering)", "29": "Evaluacija klasifikatora", "30": "Matrica konfuzije", "31": "Četiri ishoda klasifikacije", "32": "Točnost / Accuracy", "33": "Preciznost i odziv", "34": "Osjetljivost i specifičnost", "35": "F1-mjera", "36": "Kratki zadatak — klasifikacijske metrike", "37": "Live demo — prag klasifikacije", "38": "Što smo ponovili?", "39": "Nastavak: neuronske mreže", "40": "HVALA NA PAŽNJI!"}}, "p02": {"titles": {"1": "ARHITEKTURE NEURONSKIH MREŽA", "2": "Ishodi predavanja", "3": "Biološka inspiracija umjetnog neurona", "4": "Povijesni razvoj perceptrona", "5": "Matematički model perceptrona", "6": "Linearna granica odlučivanja", "7": "XOR kao ograničenje perceptrona", "8": "Građa i izračun umjetnog neurona", "9": "Primjer izračuna jednog neurona", "10": "Interaktivni prikaz umjetnog neurona", "11": "Označavanje parametara sloja", "12": "Organizacija višeslojne mreže", "13": "Mreže kao usmjereni grafovi", "14": "Uloge slojeva u mreži", "15": "Kako nastaju reprezentacije u skrivenim slojevima", "16": "Potpuno povezani sloj: struktura i parametri", "17": "Matematički izračun potpuno povezanog sloja", "18": "Obrada više ulaznih primjera istim slojem", "19": "Zašto su važne dimenzije podataka?", "20": "Početne vrijednosti težina i pomaka", "21": "Odabir početne skale težina", "22": "Više slojeva bez nelinearne aktivacije", "23": "Primjer višeslojne mreže", "24": "Izračun prvog sloja", "25": "Izračun drugog sloja", "26": "Izračun izlaza mreže", "27": "Uloga nelinearnih aktivacijskih funkcija", "28": "Učinak nelinearne aktivacije na izlaz mreže", "29": "Pregled aktivacijskih funkcija", "30": "Koračna aktivacijska funkcija", "31": "ReLU aktivacijska funkcija", "32": "Sigmoid i hiperbolički tangens", "33": "Druge aktivacijske funkcije", "34": "Interaktivni pregled aktivacijskih funkcija", "35": "Izlazni sloj bez dodatne aktivacije", "36": "Izlazna funkcija i vrsta zadatka", "37": "Binarna klasifikacija: jedan izlaz", "38": "Softmax: od izlaznih vrijednosti do udjela", "39": "Softmax: usporedba triju primjera", "40": "Višeklasna i višelabelna klasifikacija", "41": "Tumačenje rezultata softmaxa", "42": "Sažetak: od neurona do slojevite mreže"}}, "p03": {"titles": {"1": "ARHITEKTURE NEURONSKIH MREŽA", "2": "Ishodi predavanja", "3": "Četiri koraka učenja mreže", "4": "Podsjetnik: izračun jednog sloja", "5": "Kako mjerimo pogrešku mreže?", "6": "Primjer klasifikacijskog izlaza", "7": "Križna (unakrsna) entropija", "8": "Gubitak na više primjera", "9": "Točnost i gubitak", "10": "Kako možemo smanjiti gubitak?", "11": "Nagib govori u kojem smjeru smanjujemo gubitak", "12": "Derivacija opisuje malu promjenu gubitka", "13": "Korak gradijentnog spusta", "14": "Interaktivni primjer: gradijent funkcije gubitka", "15": "Mreža ima mnogo težina i pomaka", "16": "Primjer jednog neurona: rezultat i pogreška", "17": "Lančano pravilo: utjecaj težine na gubitak", "18": "Gradijenti u našem neuronu", "19": "Novi parametri i novi gubitak", "20": "Ista veza: izlaz ide naprijed, gradijent unatrag", "21": "Od ulaza do skrivenog neurona A", "22": "Interaktivni primjer: pet faza rada iste mreže", "23": "Izlazni neuroni zajedno određuju gubitak", "24": "Početak povrata: gradijent na izlazima", "25": "Jedna veza: gradijent težine A → C", "26": "Za neuron A postoje dva puta povrata", "27": "Od dva povratna puta do delte A", "28": "Povratne delte u oba skrivena neurona", "29": "Iz delte A dobivamo gradijente ulaznih težina", "30": "Isto pravilo vrijedi za cijeli sloj", "31": "Pregled: jedan prolaz unaprijed i jedan unatrag", "32": "Redoslijed unazadne propagacije", "33": "Automatska diferencijacija u bibliotekama", "34": "Izlazni gradijent ovisi o funkciji gubitka", "35": "Optimizacija nakon računanja gradijenata", "36": "Sažetak"}}, "p04": {"titles": {"1": "ARHITEKTURE NEURONSKIH MREŽA", "2": "Optimizacija parametara neuronske mreže", "3": "Ovisnost funkcije gubitka o težini", "4": "Od unazadne propagacije do optimizatora", "5": "Odabir veličine koraka", "6": "Stopa učenja i gradijent", "7": "Brojčani primjer gradijentnog koraka", "8": "Utjecaj stalne stope učenja", "9": "Šest koraka na krivulji gubitka", "10": "Mali, oscilatorni i preveliki korak", "11": "Veličina koraka", "12": "Eksponencijalno smanjivanje stope", "13": "Stalna i padajuća stopa: težina i gubitak", "14": "Više rasporeda stope učenja", "15": "Treći problem: svi parametri i svi primjeri nisu jednaki", "16": "Gradijent iz skupa primjera", "17": "Zajednički problem: 300 primjera i jedna mreža", "18": "Epoha, mini-skupina i ažuriranje", "19": "Puni gradijentni spust: jedna promjena po epohi", "20": "Stohastički gradijentni spust: jedan primjer po koraku", "21": "Mini-batch: kompromis dvije strategije", "22": "Odabir primjera za jedno ažuriranje", "23": "Varijabilnost gubitka pri različitim skupinama", "24": "Usporedba brzine i troška učenja", "25": "Četvrti problem: gubitak ovisi o mnogim težinama", "26": "Oscilacije gradijentnog spusta u uskoj dolini", "27": "Momentum: zadržavamo dio prethodnog pomaka", "28": "Dva doprinosa čine jedan pomak", "29": "Momentum na istome krajoliku gubitka", "30": "Nesterovljev pristup: gradijent u predviđenoj točki", "31": "Nesterovljeva predviđena točka", "32": "Gradijentni spust, momentum i Nesterov: usporedba", "33": "Prilagodba koraka pojedinim težinama", "34": "Adaptivni optimizatori: uloga povijesti gradijenata", "35": "Adagrad: zapamtimo sve dosadašnje kvadrate gradijenta", "36": "Nedostatak Adagrada: zbroj stalno raste", "37": "RMSprop: ne moramo jednako pamtiti sve korake", "38": "Adadelta: dodatno pamtimo i prethodne pomake", "39": "Adam: kombiniramo dvije informacije iz prošlosti", "40": "Primjer: jednak gradijent, različit korak", "41": "Usporedba optimizatora mora imati jednake uvjete", "42": "Kriteriji izbora optimizatora", "43": "Optimizacija trening-gubitka nije cijela priča", "44": "Dropout: tijekom učenja privremeno isključujemo dio aktivacija", "45": "BatchNorm: obrada aktivacija također mijenja učenje", "46": "Sažetak: metode treniranja čine povezanu cjelinu"}}}, NB={"02-perceptron__perceptron": {"path": "exercises/02-perceptron/perceptron.ipynb", "short": "perceptron", "label": "02-perceptron · perceptron (task template)", "figs": {"38": "theory/sources/notebook-figures/02-perceptron__perceptron/cell38_img4.png", "31": "theory/sources/notebook-figures/02-perceptron__perceptron/cell31_img2.png", "27": "theory/sources/notebook-figures/02-perceptron__perceptron/cell27_img1.png", "37": "theory/sources/notebook-figures/02-perceptron__perceptron/cell37_img3.png"}}, "03-feedforward__DrazenBaric_Vj03": {"path": "exercises/03-feedforward/DrazenBaric_Vj03.ipynb", "short": "mine-Vj03", "label": "03-feedforward · DrazenBaric_Vj03 (student solution)", "figs": {"11": "theory/sources/notebook-figures/03-feedforward__DrazenBaric_Vj03/cell11_img1.png"}}, "03-feedforward__feedforward": {"path": "exercises/03-feedforward/feedforward.ipynb", "short": "feedforward", "label": "03-feedforward · feedforward (task template)", "figs": {"17": "theory/sources/notebook-figures/03-feedforward__feedforward/cell17_img1.png", "50": "theory/sources/notebook-figures/03-feedforward__feedforward/cell50_img4.png", "19": "theory/sources/notebook-figures/03-feedforward__feedforward/cell19_img2.png", "41": "theory/sources/notebook-figures/03-feedforward__feedforward/cell41_img3.png"}}, "04-nn-from-scratch__DrazenBaric_Vj04": {"path": "exercises/04-nn-from-scratch/DrazenBaric_Vj04.ipynb", "short": "mine-Vj04", "label": "04-nn-from-scratch · DrazenBaric_Vj04 (student solution)", "figs": {"10": "theory/sources/notebook-figures/04-nn-from-scratch__DrazenBaric_Vj04/cell10_img1.png"}}, "04-nn-from-scratch__nn_from_scratch": {"path": "exercises/04-nn-from-scratch/nn_from_scratch.ipynb", "short": "nn_from_scratch", "label": "04-nn-from-scratch · nn_from_scratch (task template)", "figs": {}}, "05-regression__DrazenBaric_Vj05": {"path": "exercises/05-regression/DrazenBaric_Vj05.ipynb", "short": "mine-Vj05", "label": "05-regression · DrazenBaric_Vj05 (student solution)", "figs": {}}, "05-regression__regression": {"path": "exercises/05-regression/regression.ipynb", "short": "regression", "label": "05-regression · regression (task template)", "figs": {"34": "theory/sources/notebook-figures/05-regression__regression/cell34_img3.png", "26": "theory/sources/notebook-figures/05-regression__regression/cell26_img2.png", "12": "theory/sources/notebook-figures/05-regression__regression/cell12_img1.png"}}, "06-cnn__DrazenBaric_Vj06": {"path": "exercises/06-cnn/DrazenBaric_Vj06.ipynb", "short": "mine-Vj06", "label": "06-cnn · DrazenBaric_Vj06 (student solution)", "figs": {"3": "theory/sources/notebook-figures/06-cnn__DrazenBaric_Vj06/cell03_img1.png", "9": "theory/sources/notebook-figures/06-cnn__DrazenBaric_Vj06/cell09_img2.png"}}, "06-cnn__cnn": {"path": "exercises/06-cnn/cnn.ipynb", "short": "cnn", "label": "06-cnn · cnn (task template)", "figs": {"38": "theory/sources/notebook-figures/06-cnn__cnn/cell38_img2.png", "31": "theory/sources/notebook-figures/06-cnn__cnn/cell31_img1.png"}}};
+function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
+document.querySelectorAll('.ref').forEach(function(r){
+  var k=r.getAttribute('data-k'); if(!k)return; var p=k.split(':');
+  r.tabIndex=0; r.setAttribute('role','button');
+  if(p[0]==='s'){r.textContent=p[1]+' · s'+parseInt(p[2],10)}
+  else{var n=NB[p[1]];r.classList.add('nb');r.textContent='nb · '+(n?n.short:p[1])+' · c'+parseInt(p[2],10)}
+});
+var card=document.getElementById('card'),cur=null;
+function row(k,v){var d=el('div','row');d.appendChild(el('span','k',k));d.appendChild(el('span','v',v));var b=el('button',null,'Copy');b.type='button';
+  b.onclick=function(e){e.stopPropagation();try{navigator.clipboard.writeText(v).then(function(){b.textContent='Copied'},function(){b.textContent='Select'})}catch(x){b.textContent='Select'}};d.appendChild(b);return d}
+function show(r){
+  var p=r.getAttribute('data-k').split(':');card.textContent='';
+  if(p[0]==='s'){var d=DECK[p[1]],n=parseInt(p[2],10),nn=('0'+n).slice(-2);
+    card.appendChild(el('h5',null,'Lecture '+p[1]+' · slide '+n+(d&&d.titles[n]?' · '+d.titles[n]:'')));
+    card.appendChild(row('Slide image','theory/sources/slides/'+p[1]+'/s-'+nn+'.png'));
+    card.appendChild(row('PDF (page '+n+')','theory/sources/pdf/'+p[1]+'.pdf'));
+    card.appendChild(row('Transcription','theory/lectures/'+p[1]+'.md  (## Slide '+nn+')'));
+  }else{var n=NB[p[1]],c=parseInt(p[2],10),cc=('0'+c).slice(-2);
+    card.appendChild(el('h5',null,(n?n.label:p[1])+' · cell '+c));
+    card.appendChild(row('Notebook',n?n.path:p[1]));
+    card.appendChild(row('Cell','cell index '+c+' (0-based)'));
+    card.appendChild(row('Transcription','theory/notebooks/'+p[1]+'.md  (## Cell '+cc+')'));
+    if(n&&n.figs&&n.figs[c])card.appendChild(row('Figure',n.figs[c]));
+  }
+  card.hidden=false;var b=r.getBoundingClientRect(),w=card.offsetWidth,h=card.offsetHeight;
+  var x=Math.max(8,Math.min(b.left,innerWidth-w-8)),y=b.bottom+6;if(y+h>innerHeight-8)y=Math.max(8,b.top-h-6);
+  card.style.left=x+'px';card.style.top=y+'px';if(cur)cur.classList.remove('open');cur=r;r.classList.add('open')}
+document.addEventListener('click',function(e){var r=e.target.closest&&e.target.closest('.ref[data-k]');
+  if(r){if(cur===r&&!card.hidden){card.hidden=true;r.classList.remove('open');return}show(r);return}
+  if(!card.contains(e.target)){card.hidden=true;if(cur)cur.classList.remove('open')}});
+document.addEventListener('keydown',function(e){if(e.key==='Escape'){card.hidden=true;if(cur)cur.classList.remove('open')}
+  if((e.key==='Enter'||e.key===' ')&&e.target.classList&&e.target.classList.contains('ref')){e.preventDefault();e.target.click()}});
+addEventListener('scroll',function(){card.hidden=true},{passive:true});
+var rail=document.getElementById('rail');
+rail.appendChild(el('div','brand','Neural Network Architectures'));rail.appendChild(el('div','sub','Study guide · 4 decks · 9 notebooks'));
+document.querySelectorAll('section.chapter').forEach(function(s,i){
+  var h=s.querySelector('h2');if(!h)return;var a=el('a','ch',h.textContent);a.href='#'+s.id;rail.appendChild(a);
+  s.querySelectorAll('h3').forEach(function(t,j){if(!t.id)t.id=s.id+'-s'+j;var b=el('a',null,t.textContent);b.href='#'+t.id;rail.appendChild(b)})});
+try{var T=localStorage.getItem('nnTheme');if(T)document.documentElement.setAttribute('data-theme',T)}catch(e){}
+document.getElementById('theme').onclick=function(){var d=document.documentElement,cur=d.getAttribute('data-theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'),n=cur==='dark'?'light':'dark';d.setAttribute('data-theme',n);try{localStorage.setItem('nnTheme',n)}catch(e){}};
+</script>
